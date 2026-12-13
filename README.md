@@ -31,6 +31,7 @@ The script stops SAN, installs the preset and starts SAN again. Then use **Show 
 | *(none)* | Builds the preset and installs it over SAN's **XB Modern** preset. Your SAN settings are not touched. |
 | `-Configure` | Also sets SAN up for it: turns on custom files; sets every notification type to XB Modern at scale 100, bottom centre and your accent colours; puts the achievement name in screenshots (see **Screenshots** below); and turns off hardware acceleration (see **HDR displays** below). `config.json` is backed up first. |
 | `-Sounds` | With `-Configure`, uses the Xbox app's own achievement, rare and Mythic sounds. |
+| `-Colors` | `Accent` (default): your Windows accent colour, as Game Bar does. `Steam`: Steam's navy pill, steel-blue icon and light-blue ripple. Or your own three hex colours for pill, icon and ripple: `-Colors '#1B2838,#2A475E,#66C0F4'`. Applied with `-Configure`. |
 | `-KeepHardwareAcceleration` | With `-Configure`, leaves SAN's hardware acceleration on. |
 | `-BuildOnly` | Only builds the preset and `build\preview.html`. Open that page in a browser to watch the toast without SAN. |
 
@@ -42,7 +43,7 @@ Each [release](https://github.com/sharkusmanch/san-xbox-toast/releases) lists th
 
 **Screenshots:** SAN draws a still copy of the toast onto its achievement screenshots, frozen at the start, before the text rolls over to the achievement name. Its **screenshot elements** setting picks the text. With unlock message and title, the copy reads "Achievement unlocked"; with title and description, it reads the achievement name with its Gamerscore. `-Configure` sets title and description for every type.
 
-**After a SAN update or a new accent colour**, run the installer again. SAN updates can replace the custom files, and the colours are stored in SAN's settings.
+**After a SAN update or a new accent colour**, run the installer again (with the same `-Colors`, if you used it). SAN updates can replace the custom files, and the colours are stored in SAN's settings.
 
 SAN's original XB Modern preset is saved to `%LOCALAPPDATA%\Steam Achievement Notifier (V2.0)\xboxone-stock-preset` the first time. Copy it back over `customfiles\notify\presets\xboxone` to undo.
 

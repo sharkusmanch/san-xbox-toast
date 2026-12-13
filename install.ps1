@@ -21,6 +21,12 @@
 .PARAMETER Sounds
   With -Configure: copy the Xbox app's achievement sounds and use them for each type.
 
+.PARAMETER Colors
+  The toast colours: Accent (default, your Windows accent colour, as Game Bar does), Steam
+  (Steam's navy, steel blue and light blue), or three hex colours for the pill, the icon
+  circle and the first ripple, e.g. '#1B2838,#2A475E,#66C0F4'. They reach SAN with
+  -Configure; the preview page uses them either way.
+
 .PARAMETER KeepHardwareAcceleration
   With -Configure: leave SAN's hardware acceleration setting alone.
 
@@ -34,6 +40,7 @@ param(
   [switch]$BuildOnly,
   [switch]$Configure,
   [switch]$Sounds,
+  [string]$Colors = 'Accent',
   [switch]$KeepHardwareAcceleration,
   [string]$ConfigPath
 )
@@ -41,7 +48,7 @@ $ErrorActionPreference = 'Stop'
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $OutDir) { $OutDir = Join-Path $Here 'build' }
 Add-Type -AssemblyName System.Drawing
-$Version = '1.0.1'
+$Version = '1.1.0'
 
 function Info($m) { Write-Host "  $m" }
 function Step($m) { Write-Host "`n$m" -ForegroundColor Cyan }
@@ -191,7 +198,17 @@ try {
   $hex = { param($i) '#{0:X2}{1:X2}{2:X2}' -f $pal[$i * 4], $pal[$i * 4 + 1], $pal[$i * 4 + 2] }
   $accent = @{ primary = (& $hex 4); secondary = (& $hex 3); tertiary = (& $hex 2) }
 } catch { Info 'Could not read the Windows accent colour; using the default palette.' }
-Info "Accent colours: pill $($accent.primary), icon $($accent.secondary), ripple $($accent.tertiary)"
+$named = @{ steam = '#1B2838,#2A475E,#66C0F4' }
+if ($Colors -and $Colors -ne 'Accent') {
+  $spec = if ($named.ContainsKey($Colors.ToLower())) { $named[$Colors.ToLower()] } else { $Colors }
+  $parts = @($spec -split '\s*,\s*')
+  if ($parts.Count -ne 3 -or @($parts | Where-Object { $_ -notmatch '^#?[0-9A-Fa-f]{6}$' }).Count) {
+    throw "-Colors takes Accent, Steam, or three hex colours for pill, icon and ripple, e.g. '#1B2838,#2A475E,#66C0F4'."
+  }
+  $parts = @($parts | ForEach-Object { '#' + $_.TrimStart('#').ToUpper() })
+  $accent = @{ primary = $parts[0]; secondary = $parts[1]; tertiary = $parts[2] }
+}
+Info "Colours ($Colors): pill $($accent.primary), icon $($accent.secondary), ripple $($accent.tertiary)"
 
 # ---------------------------------------------------------------- preview page
 $preview = @"
