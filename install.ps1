@@ -14,8 +14,9 @@
 
 .PARAMETER Configure
   Also update SAN's config.json: turn on custom files, set every notification type to the
-  XB Modern preset at scale 100, bottom centre, in your Windows accent colours, and turn off
-  hardware acceleration (needed on HDR displays). A backup of config.json is kept.
+  XB Modern preset at scale 100, bottom centre, in your Windows accent colours, with the
+  achievement name in screenshots, and turn off hardware acceleration (needed on HDR
+  displays). A backup of config.json is kept.
 
 .PARAMETER Sounds
   With -Configure: copy the Xbox app's achievement sounds and use them for each type.
@@ -40,7 +41,7 @@ $ErrorActionPreference = 'Stop'
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $OutDir) { $OutDir = Join-Path $Here 'build' }
 Add-Type -AssemblyName System.Drawing
-$Version = '1.0.0'
+$Version = '1.0.1'
 
 function Info($m) { Write-Host "  $m" }
 function Step($m) { Write-Host "`n$m" -ForegroundColor Cyan }
@@ -256,7 +257,7 @@ if ($Configure) {
   }
   Set-Key $cfg 'usecustomfiles' $true -Add
   if (-not $KeepHardwareAcceleration) { Set-Key $cfg 'nohwa' $true -Add }
-  $look = [ordered]@{ preset = 'xboxone'; scale = 100; pos = 'bottomcenter'; primarycolor = $accent.primary; secondarycolor = $accent.secondary; tertiarycolor = $accent.tertiary; fontcolor = '#ffffff'; glow = $false }
+  $look = [ordered]@{ preset = 'xboxone'; scale = 100; pos = 'bottomcenter'; primarycolor = $accent.primary; secondarycolor = $accent.secondary; tertiarycolor = $accent.tertiary; fontcolor = '#ffffff'; glow = $false; sselems = @('title', 'desc') }
   $sound = @{}
   if ($Sounds) {
     $sdir = Join-Path $SanDir 'xbox-toast-sounds'

@@ -29,16 +29,18 @@ The script stops SAN, installs the preset and starts SAN again. Then use **Show 
 | Option | What it does |
 |---|---|
 | *(none)* | Builds the preset and installs it over SAN's **XB Modern** preset. Your SAN settings are not touched. |
-| `-Configure` | Also sets SAN up for it: turns on custom files; sets every notification type to XB Modern at scale 100, bottom centre and your accent colours; and turns off hardware acceleration (see below). `config.json` is backed up first. |
+| `-Configure` | Also sets SAN up for it: turns on custom files; sets every notification type to XB Modern at scale 100, bottom centre and your accent colours; puts the achievement name in screenshots (see **Screenshots** below); and turns off hardware acceleration (see **HDR displays** below). `config.json` is backed up first. |
 | `-Sounds` | With `-Configure`, uses the Xbox app's own achievement, rare and Mythic sounds. |
 | `-KeepHardwareAcceleration` | With `-Configure`, leaves SAN's hardware acceleration on. |
 | `-BuildOnly` | Only builds the preset and `build\preview.html`. Open that page in a browser to watch the toast without SAN. |
 
-Without `-Configure`, set these in SAN yourself: **Use Custom App Files** (Advanced) on; for each type, preset **XB Modern** and **Scale 100**. Your accent colours go in primary (pill, accent Dark 1), secondary (icon, accent) and tertiary (first ripple, accent Light 1). The installer prints the three values.
+Without `-Configure`, set these in SAN yourself: **Use Custom App Files** (Advanced) on; for each type, preset **XB Modern**, **Scale 100** and, for screenshots, title and description as the screenshot elements. Your accent colours go in primary (pill, accent Dark 1), secondary (icon, accent) and tertiary (first ripple, accent Light 1). The installer prints the three values.
 
 **HDR displays:** with hardware acceleration on, SAN's window renders about 1.5x too bright on an HDR desktop. That washes out every SAN notification, not just this one. **Settings > OS > Disable Hardware Acceleration** fixes it, and `-Configure` turns it on.
 
 Each [release](https://github.com/sharkusmanch/san-xbox-toast/releases) lists the SAN, Xbox app and Game Bar versions it was tested with, and the installer prints its own version first.
+
+**Screenshots:** SAN draws a still copy of the toast onto its achievement screenshots, frozen at the start, before the text rolls over to the achievement name. Its **screenshot elements** setting picks the text. With unlock message and title, the copy reads "Achievement unlocked"; with title and description, it reads the achievement name with its Gamerscore. `-Configure` sets title and description for every type.
 
 **After a SAN update or a new accent colour**, run the installer again. SAN updates can replace the custom files, and the colours are stored in SAN's settings.
 
