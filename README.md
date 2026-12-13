@@ -17,7 +17,7 @@ It isn't an approximation: the layout, every animation's timing and easing, and 
 
 ## Install
 
-1. Download this repository (**Code > Download ZIP**) and extract it.
+1. Download the [latest release](https://github.com/sharkusmanch/san-xbox-toast/releases/latest) (**Source code (zip)**) and extract it.
 2. In PowerShell, in the extracted folder:
 
    ```powershell
@@ -37,6 +37,8 @@ The script stops SAN, installs the preset and starts SAN again. Then use **Show 
 Without `-Configure`, set these in SAN yourself: **Use Custom App Files** (Advanced) on; for each type, preset **XB Modern** and **Scale 100**. Your accent colours go in primary (pill, accent Dark 1), secondary (icon, accent) and tertiary (first ripple, accent Light 1). The installer prints the three values.
 
 **HDR displays:** with hardware acceleration on, SAN's window renders about 1.5x too bright on an HDR desktop. That washes out every SAN notification, not just this one. **Settings > OS > Disable Hardware Acceleration** fixes it, and `-Configure` turns it on.
+
+Each [release](https://github.com/sharkusmanch/san-xbox-toast/releases) lists the SAN, Xbox app and Game Bar versions it was tested with, and the installer prints its own version first.
 
 **After a SAN update or a new accent colour**, run the installer again. SAN updates can replace the custom files, and the colours are stored in SAN's settings.
 

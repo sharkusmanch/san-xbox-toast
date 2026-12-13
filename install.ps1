@@ -40,9 +40,12 @@ $ErrorActionPreference = 'Stop'
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $OutDir) { $OutDir = Join-Path $Here 'build' }
 Add-Type -AssemblyName System.Drawing
+$Version = '1.0.0'
 
 function Info($m) { Write-Host "  $m" }
 function Step($m) { Write-Host "`n$m" -ForegroundColor Cyan }
+
+Write-Host "san-xbox-toast $Version"
 
 # ---------------------------------------------------------------- sources
 Step 'Finding the Xbox app and Game Bar'
