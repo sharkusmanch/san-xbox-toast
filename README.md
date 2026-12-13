@@ -2,6 +2,8 @@
 
 Makes [Steam Achievement Notifier](https://github.com/SteamAchievementNotifier/SteamAchievementNotifier) (SAN) notifications look and move like the achievement toast in the Xbox Game Bar on Windows. Steam, RetroAchievements or anything else SAN tracks gets the same notifications as an Xbox game.
 
+![The Achievement, Rare and 100% toasts in Windows' default blue accent](docs/demo.gif)
+
 - **Achievement:** the ripples, the Xbox logo turning into the trophy, the pill sliding out and the text rolling over to the description.
 - **Rare:** the diamond, the laurel growing around the icon, and the gleam.
 - **100% (Mythic):** the star animation, glow, pulses, light rays, sparkles and the larger laurel.
@@ -66,6 +68,6 @@ To check timing, run `install.ps1 -BuildOnly` and open `build\preview.html?type=
 
 ## Legal
 
-This repository contains only original code. It includes no Microsoft images, sounds or binaries. The installer reads them from the Xbox app and Game Bar already installed on your PC, and the result stays on your PC. Xbox, Xbox Game Bar and the Xbox logo are trademarks of Microsoft. This project isn't affiliated with or endorsed by Microsoft or the Steam Achievement Notifier project.
+This repository contains only original code. Apart from `docs/demo.gif`, a recording of the finished toast, it includes no Microsoft images, sounds or binaries. The installer reads them from the Xbox app and Game Bar already installed on your PC, and the result stays on your PC. Xbox, Xbox Game Bar and the Xbox logo are trademarks of Microsoft. This project isn't affiliated with or endorsed by Microsoft or the Steam Achievement Notifier project.
 
 MIT licence.
