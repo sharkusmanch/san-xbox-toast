@@ -1,6 +1,12 @@
 <meta width="860" height="440" offset="0">
 <div class="wrapper" id="outerwrapper">
-<div id="xb"><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="xbLaurelGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient></defs></svg>
+<div id="xb"><svg width="0" height="0" style="position:absolute"><defs>
+  <filter id="xbStarTint" color-interpolation-filters="sRGB">
+   <feFlood style="flood-color:var(--tertiarycolor)" result="tint"/>
+   <feBlend in="tint" in2="SourceGraphic" mode="multiply"/>
+   <feComposite in2="SourceGraphic" operator="in"/>
+  </filter>
+  <linearGradient id="xbLaurelGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient></defs></svg>
  <div id="main">
   <div id="aurora"><div class="fbau"></div></div>
   <div id="shadow"></div>

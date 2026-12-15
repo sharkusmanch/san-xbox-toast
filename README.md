@@ -8,7 +8,7 @@ Makes [Steam Achievement Notifier](https://github.com/SteamAchievementNotifier/S
 - **Rare:** the diamond, the laurel growing around the icon, and the gleam.
 - **100% (Mythic):** the star animation, glow, pulses, light rays, sparkles and the larger laurel.
 
-It isn't an approximation: the layout, every animation's timing and easing, and the artwork are Game Bar's own. The installer reads them from your PC, and your Windows accent colour sets the colours, as it does in Game Bar.
+The GIF shows the previous release. Build the local preview to see the updated lighting, tinted star and motion. The preset uses Xbox artwork from your PC and timing data from Game Bar's compiled XAML. Some details are estimated or adapted for Chromium.
 
 ## Requirements
 
@@ -24,28 +24,59 @@ It isn't an approximation: the layout, every animation's timing and easing, and 
    powershell -ExecutionPolicy Bypass -File .\install.ps1 -Configure -Sounds
    ```
 
-The script stops SAN, installs the preset and starts SAN again. Then use **Show Test Notification** in SAN on the Main, Rare and 100% tabs.
+Keep the `lib`, `dev` and `preset` directories beside the script. If SAN is running, keep the terminal visible. Closing SAN 2.0.1 hides its window. When prompted, choose **Exit** in its tray menu within 30 seconds. The installer cancels if SAN remains open. It restarts the instance that was running after installation. Use **Show Test Notification** on each tab to check the result.
+
+For Steam colours, add `-Colors Steam`. To preview before installing, run `.\install.ps1 -BuildOnly -Colors Steam` and open `build\preview.html`.
 
 | Option | What it does |
 |---|---|
 | *(none)* | Builds the preset and installs it over SAN's **XB Modern** preset. Your SAN settings are not touched. |
-| `-Configure` | Also sets SAN up for it: turns on custom files; sets every notification type to XB Modern at scale 100, bottom centre and your accent colours; puts the achievement name in screenshots (see **Screenshots** below); and turns off hardware acceleration (see **HDR displays** below). `config.json` is backed up first. |
+| `-Configure` | Enables custom files, sets XB Modern at scale 100 and bottom centre, applies colours, text, duration and screenshot elements, and disables hardware acceleration. Updates each category and its enabled theme. Backs up `config.json` first. |
 | `-Sounds` | With `-Configure`, uses the Xbox app's own achievement, rare and Mythic sounds. |
 | `-Colors` | `Accent` (default): your Windows accent colour, as Game Bar does. `Steam`: Steam's navy pill, steel-blue icon and light-blue ripple. Or your own three hex colours for pill, icon and ripple: `-Colors '#1B2838,#2A475E,#66C0F4'`. Applied with `-Configure`. |
-| `-KeepHardwareAcceleration` | With `-Configure`, leaves SAN's hardware acceleration on. |
-| `-BuildOnly` | Only builds the preset and `build\preview.html`. Open that page in a browser to watch the toast without SAN. |
+| `-KeepHardwareAcceleration` | With `-Configure`, preserves the existing hardware acceleration setting. |
+| `-BuildOnly` | Builds the preset and preview without installing. Use separately from configuration switches. |
+| `-OutDir` | Local build directory, default `build`. Keep it separate from SAN. Unrecognized preset and preview output is rejected. |
+| `-SanDir` | Alternate SAN data directory. Close any application using it first. Process control applies only to the default directory. |
+| `-ConfigPath` | With `-Configure`, selects an existing SAN configuration file. Defaults to `config.json` in the SAN directory. |
 
-Without `-Configure`, set these in SAN yourself: **Use Custom App Files** (Advanced) on; for each type, preset **XB Modern**, **Scale 100** and, for screenshots, title and description as the screenshot elements. Your accent colours go in primary (pill, accent Dark 1), secondary (icon, accent) and tertiary (first ripple, accent Light 1). The installer prints the three values.
+### Text and timing
 
-**HDR displays:** with hardware acceleration on, SAN's window renders about 1.5x too bright on an HDR desktop. That washes out every SAN notification, not just this one. **Settings > OS > Disable Hardware Acceleration** fixes it, and `-Configure` turns it on.
+The installer uses localized Xbox resources where available. The English defaults below include **estimated SAN display times**. SAN can play audio in the toast window, so the window stays open briefly after the artwork disappears to let the chime fade.
+
+| SAN type | Opening text | SAN display time | Title and second message |
+|---|---|---|---|
+| Main, Semi | Achievement unlocked | 11 s | Achievement title, then description |
+| Rare | Rare Achievement unlocked | 11 s | Achievement title, then description |
+| 100% | Mythic Achievement unlocked! | 13 s | Game title, then “Completed all original achievements” |
+| Set | Achievement set complete | 13 s | Set title, then game title |
+
+The Rare and Mythic timings use a 30 fps Xbox recording with two Rare unlocks and one Mythic. Matching the audio to the Xbox sounds gives these approximate targets in seconds from the start of playback. The recording shows a controller prompt and may differ from Windows Game Bar. The theme keeps the description visible in place of that prompt.
+
+| Toast | Pill starts opening | Text rolls over | Exit starts | Pill gone | Last ripple gone |
+|---|---:|---:|---:|---:|---:|
+| Rare | 1.47 | 4.27 | 8.50 | 9.15 | 10.13 |
+| Mythic | 1.50 | 4.37 | 10.10 | 10.75 | 11.73 |
+
+The Mythic chime peaks around 11.8 seconds. Set uses the same timing. Main and Semi retain the reference installation's 11 seconds. Changing SAN's display time moves the exit. The timing estimates assume normal playback speed and can vary with audio startup latency.
+
+SAN decides when an achievement or completion is earned. Its 100% condition can differ from [Xbox's original-achievement requirement](https://news.xbox.com/en-us/2026/09/29/xbox-insiders-october-2026-console-features-4/). SAN supplies the displayed score from rarity. The Gamerscore glyph is visual.
+
+To keep your own text and timings, omit `-Configure`. Enable **Use Custom App Files**, select **XB Modern** at **Scale 100** and choose unlock message, title and description as live elements. The installer prints colours in primary (pill), secondary (icon) and tertiary (first ripple) order.
+
+On HDR displays, SAN may appear too bright. `-Configure` enables **Settings → OS → Disable Hardware Acceleration** by default.
 
 Each [release](https://github.com/sharkusmanch/san-xbox-toast/releases) lists the SAN, Xbox app and Game Bar versions it was tested with, and the installer prints its own version first.
 
-**Screenshots:** SAN draws a still copy of the toast onto its achievement screenshots, frozen at the start, before the text rolls over to the achievement name. Its **screenshot elements** setting picks the text. With unlock message and title, the copy reads "Achievement unlocked"; with title and description, it reads the achievement name with its Gamerscore. `-Configure` sets title and description for every type.
+For screenshots, the preset renders a fully opened still with the title visible. `-Configure` unlinks screenshot elements and selects title and description for every type.
+
+### Updates and recovery
 
 **After a SAN update or a new accent colour**, run the installer again (with the same `-Colors`, if you used it). SAN updates can replace the custom files, and the colours are stored in SAN's settings.
 
-SAN's original XB Modern preset is saved to `%LOCALAPPDATA%\Steam Achievement Notifier (V2.0)\xboxone-stock-preset` the first time. Copy it back over `customfiles\notify\presets\xboxone` to undo.
+The installer checks the requested assets and settings before interrupting SAN. It stages replacements and rolls back on installation or restart errors. If recovery itself fails, the installer reports the retained staging paths. Keep these files private because settings may contain credentials.
+
+To undo, exit SAN. In `%LOCALAPPDATA%\Steam Achievement Notifier (V2.0)`, restore the first saved `xboxone-stock-preset` folder as `customfiles\notify\presets\xboxone`. If you used `-Configure`, restore the desired `config.json.bak-*` beside the original as `config.json`. This restores other settings from that point in time too. Restart SAN.
 
 ## How it works
 
@@ -60,7 +91,13 @@ Game Bar's toast is three XAML pages compiled into Game Bar's resources: `Enhanc
 
 SAN loads custom presets as HTML and CSS (no scripts), and the toast is built from those alone.
 
-Known differences: the laurel's leaf angles and pop-in timing are estimated, since Game Bar computes them in code. Like Game Bar's toast, it shows the trophy, diamond or star rather than the achievement's own picture.
+### Visual reference
+
+The reference system used SAN 2.0.1, Xbox app 2701.1001.42.0 and Game Bar 7.326.11042.0.
+
+- **Measured** geometry includes the 100 px pill, 530 px content limit, 460 px text limit and 26 px text. The generator uses storyboard keyframes, Bézier control points and sampled exponential curves. The aurora runs at 8 fps.
+- **Adapted** effects include an SVG tint on the Mythic base under separate white highlights, a centred width-limited aurora and a 100 ms shadow ramp during opening to suppress the compressed shadow edge.
+- **Estimated from the recording** are the Rare and Mythic expansion offsets, text rotation, exit timing and the placement and stagger of the leaves. The leaves grow after expansion and retract from the tips first. Main and Semi rotate messages halfway through the toast. Font rendering, colour management and runtime placement can vary.
 
 ## Development
 
@@ -69,7 +106,21 @@ Known differences: the laurel's leaf angles and pop-in timing are estimated, sin
 - `dev/counts.json`: the frame counts the CSS expects; the installer checks them.
 - `preset/index.template.html`: the markup; the installer adds the laurels.
 
-To check timing, run `install.ps1 -BuildOnly` and open `build\preview.html?type=rare&t=1.4` to freeze the toast at 1.4 s. `type` is `main`, `rare` or `plat`.
+The preview loads installed SAN base styles when available and has a standalone fallback. Open `build/preview.html?type=plat&t=4.5&bg=light` to inspect a frame. Controls adjust toast type, duration, freeze time, layer, palette and screenshot mode. URL parameters also accept `title`, `desc`, `unlockmsg`, `gs`, `scale` and `clean=1`.
+
+For a sound check, select a toast and click **Apply**, then use **Sync to Xbox sound**. Play, pause and seek in the audio player to drive the animation from the local Xbox app MP3. The preview can play the entire track, including its quiet tail. It leaves SAN's sound selections alone.
+
+```powershell
+python dev/gen.py
+python tests/test_motion.py
+.\install.ps1 -BuildOnly -Colors Steam
+python -m pip install playwright Pillow
+python tests/visual.py --browser msedge --capture
+```
+
+Select `--browser chrome` to use Chrome. The test seeks every 1/60 second at 1×, inspects key frames at simulated 100%, 125%, 150% and 200% display scaling, and compares early and late screenshots. `--capture` saves inspection frames locally under the build directory. These are Chromium checks. Live unlock timing and HDR playback still require on-device comparison.
+
+Run `Invoke-Pester -Path tests/Installer.Tests.ps1 -Output Detailed` with Pester 5 or newer in Windows PowerShell 5.1 and PowerShell 7. The integration tests read the installed Xbox packages and use disposable SAN fixtures. Process control tests use mocks.
 
 ## Legal
 

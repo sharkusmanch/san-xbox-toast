@@ -1,10 +1,20 @@
 /* Xbox (Game Bar "Enhanced") achievement toast for Steam Achievement Notifier.
-   Layout, sizes, timings and easing are taken from Game Bar's EnhancedToastPanel (normal),
+   Layout, sizes and motion are based on Game Bar's EnhancedToastPanel (normal),
    EnhancedGleamToastPanel (rare) and EnhancedAuroraToastPanel (Mythic) XAML.
    Units are Game Bar effective pixels; SAN's Scale zooms the whole toast.
    Colours: --primarycolor = accent Dark1 (pill), --secondarycolor = accent (icon disc, laurels),
    --tertiarycolor = accent Light1 (first ripple). */
-body { --hide: calc(var(--displaytime) - 1.75s); --rot: calc(var(--displaytime) * 0.5); }
+body { --expand-delay: 0s; --hide: calc(var(--displaytime) - 1.75s); --rot: calc(var(--displaytime) * 0.5); }
+/* SAN can play audio in this window. Leave the decay of the chime audible after
+   the last ripple. Short custom durations still need time for the entrance. */
+body[rare] { --expand-delay: .033s; --exit-budget: 2.5s; --roll-start: 4s; }
+body[plat] { --expand-delay: .067s; --exit-budget: 2.9s; --roll-start: 4.1s; }
+body:is([rare],[plat]) {
+    --hide: calc(var(--displaytime) - clamp(1.65s, var(--displaytime) - 4s, var(--exit-budget)));
+    --rot: min(var(--roll-start), var(--displaytime) * .5);
+    --text-exit: calc(var(--hide) + .35s);
+    --text-fade: .13s;
+}
 .wrapper#outerwrapper { filter: none !important; animation: none !important; overflow: visible; }
 #xb { position: absolute; left: 0; top: 0; width: 860px; height: 440px; zoom: var(--scale); pointer-events: none;
       font-family: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "customfont", sans-serif; color: var(--fontcolor, #fff); }
@@ -14,8 +24,8 @@ body { --hide: calc(var(--displaytime) - 1.75s); --rot: calc(var(--displaytime) 
 #xb #main { position: absolute; left: 50%; translate: -50% 0; width: max-content; min-width: 100px; max-width: 530px; height: 100px; bottom: 6px; }
 body[rare] #xb #main { bottom: 18px; }
 body[plat] #xb #main { bottom: 100px; }
-#xb #aurora { display: none; position: absolute; left: calc(50% - 130px); top: -10px; width: 260px; height: 120px; transform-origin: 50% 50%; }
-#xb #aurora .fbau { position: absolute; inset: 0; background: url("img/aurora.png") 0 0 no-repeat; transform: translateY(-30px) scale(2.4, 2.8); opacity: 0; }
+#xb #aurora { display: none; position: absolute; left: 50%; translate: -50% 0; top: -10px; width: min(624px, calc(150% + 150px)); height: 120px; transform-origin: 50% 50%; }
+#xb #aurora .fbau { position: absolute; inset: 0; background: url("img/aurora.png") 0 0 no-repeat; transform: scaleY(2.8); opacity: 0; }
 #xb #shadow { position: absolute; left: -55px; right: -55px; top: -5px; height: 110px; scale: 0 1; opacity: 0;
               background: url("img/EnhancedShadowEdge.png") left top / 56px 110px no-repeat, url("img/EnhancedShadowCenter.png") 56px top / calc(100% - 112px) 110px no-repeat; }
 #xb #shadow::after { content: ""; position: absolute; right: 0; top: 0; width: 56px; height: 110px; background: url("img/EnhancedShadowEdge.png") 0 0 / 56px 110px no-repeat; transform: scaleX(-1); }
@@ -48,11 +58,29 @@ body[plat] #xb .fx { display: block; }
 #xb #glow { width: 270px; height: 270px; opacity: 0; }
 #xb #glowa, #xb #glowb { position: absolute; inset: 0; background: 0 0 / 100% no-repeat; }
 #xb #glowa { background-image: url("img/MythicGlowA.png"); } #xb #glowb { background-image: url("img/MythicGlowB.png"); }
-#xb #laurel { display: none; position: absolute; left: -6px; top: -10px; width: 112px; height: 112px; transform-origin: 50% 60%; }
+#xb #laurel { display: none; position: absolute; left: -6px; top: 0; width: 112px; height: 112px; }
+body:is([rare],[plat]) #xb #laurel { display: block; }
 #xb #laurel svg { position: absolute; inset: 0; overflow: visible; }
 #xb #laurel .t2, body[plat] #xb #laurel .t1 { display: none; } body[plat] #xb #laurel .t2 { display: block; }
-#xb #laurel .leaf { fill: var(--secondarycolor); transform-origin: 47.6px -11.2px; } #xb #laurel .stem { fill: none; stroke: var(--secondarycolor); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1 1; }
+#xb #laurel .leaf { fill: var(--secondarycolor); transform-origin: 47.6px -11.2px; }
+#xb #laurel .stem { fill: none; stroke: var(--secondarycolor); stroke-width: 2; stroke-dasharray: 1 1; }
 #xb #laurel .ov .leaf { fill: url(#xbLaurelGrad); } #xb #laurel .ov .stem { stroke: #ffffff33; }
+
+/* Multiply the accent into the star's base while keeping its white highlights.
+   The inline SVG filter preserves alpha without a file:// mask. */
+body[plat] #xb .fb::before, body[plat] #xb .fb::after {
+    content: ""; position: absolute; inset: 0; background-position: inherit; background-repeat: no-repeat;
+}
+body[plat] #xb .fb::before { background-image: var(--base); filter: url(#xbStarTint); }
+body[plat] #xb .fb::after { background-image: var(--highlights); }
+
+/* SAN's built-in freeze selectors are scoped to its stock achcont wrapper. */
+body[paused] #xb * { animation-play-state: paused !important; }
+body[ss] #xb * { animation: none !important; }
+body[ss] #xb :is(#pill, #shadow, #iconbg, #textgrid, #ambient, #glow, .fbau) { opacity: 1; scale: 1; }
+body[ss] #xb #imagegrid { left: -65px; }
+body[ss] #xb #title { margin-top: 0; }
+body[ss] #xb #laurel .stem { stroke-dashoffset: 0; }
 
 /* ---- generated from Game Bar EnhancedToastPanel / EnhancedGleamToastPanel / EnhancedAuroraToastPanel XAML ---- */
 #xb .rip.light { animation: xr-light-s 0.867s 0s both, xr-light-v 0.968s 0s both, xr-light-hs 1.633s var(--hide) forwards, xr-light-hv 1.634s var(--hide) forwards; }
@@ -60,10 +88,10 @@ body[plat] #xb .fx { display: block; }
 #xb .rip.dark { animation: xr-dark-s 1.067s 0s both, xr-dark-v 1.168s 0s both, xr-dark-hs 1.366s var(--hide) forwards, xr-dark-hv 1.367s var(--hide) forwards; }
 #xb .rip.med2 { animation: xr-med2-s 1.167s 0s both, xr-med2-v 1.434s 0s both; }
 #xb #iconbg { animation: xb-iconbg-o 0.167s 0s both, xb-iconbg-s 1.433s 0s both, xb-iconbg-ho 0.800s var(--hide) forwards; }
-#xb #pill { animation: xb-pill-s 2.433s 0s both, xb-pill-h 0.667s var(--hide) forwards; }
-#xb #shadow { animation: xb-pill-s 2.433s 0s both, xb-shadow-o 0.167s 0s both, xb-pill-h 0.667s var(--hide) forwards, xb-shadow-ho 0.667s var(--hide) forwards; }
-#xb #imagegrid { animation: xb-img-x 2.433s 0s both, xb-img-hx 0.667s var(--hide) forwards; }
-#xb #textgrid { animation: xb-text-o 2.333s 0s both, xb-text-x 2.333s 0s both, xb-text-ho 0.001s var(--hide) forwards; }
+#xb #pill { animation: xb-collapse 0.650s var(--hide) step-end forwards, xb-pill-s 2.433s var(--expand-delay) both, xb-pill-h 0.667s var(--hide) forwards; }
+#xb #shadow { animation: xb-shadow-edge 0.100s calc(1.433s + var(--expand-delay)) linear backwards, xb-collapse 0.667s var(--hide) step-end forwards, xb-pill-s 2.433s var(--expand-delay) both, xb-shadow-o 0.167s 0s both, xb-pill-h 0.667s var(--hide) forwards, xb-shadow-ho 0.667s var(--hide) forwards; }
+#xb #imagegrid { animation: xb-img-x 2.433s var(--expand-delay) both, xb-img-hx 0.667s var(--hide) forwards; }
+#xb #textgrid { animation: xb-text-o 2.333s var(--expand-delay) both, xb-text-x 2.333s var(--expand-delay) both, xb-text-ho var(--text-fade, .001s) linear var(--text-exit, var(--hide)) forwards; }
 #xb #front { animation: xb-front 0.267s var(--rot) forwards; }
 #xb #back { animation: xb-back 0.833s var(--rot) both; }
 body:not([rare]):not([plat]) #xb .fb { width: 68px; height: 68px; }
@@ -75,24 +103,35 @@ body[rare] #xb #intro { background-image: url("img/diamond-intro.png"); animatio
 body[rare] #xb #ambient { background-image: url("img/diamond-idle.png"); animation: xf-diamond-idle 0.6667s steps(20) 0s infinite, xb-amb-o 2.600s 0s both, xb-amb-h 0.500s var(--hide) forwards; }
 body[rare] #xb #exit { background-image: url("img/diamond-exit.png"); animation: xf-diamond-ex 1.4000s steps(42, jump-none) var(--hide) both, xb-exit-v 0.001s var(--hide) forwards, xb-exit-s 1.367s var(--hide) forwards; }
 body[plat] #xb .fb { width: 160px; height: 160px; }
-body[plat] #xb #intro { background-image: url("img/mythic-intro.png"); animation: xf-mythic-in 4.0000s steps(120, jump-none) 0s both, xb-intro-om 4.001s 0s both, xb-intro-s 1.333s 0s both; }
-body[plat] #xb #ambient { background-image: url("img/mythic-idle.png"); animation: xf-mythic-idle 2.0000s steps(60) 0s infinite, xb-amb-om 4.000s 0s both, xb-amb-h 0.500s var(--hide) forwards; }
-body[plat] #xb #exit { background-image: url("img/mythic-outro.png"); animation: xf-mythic-ex 1.3667s steps(41, jump-none) var(--hide) both, xb-exit-v 0.001s var(--hide) forwards, xb-exit-s 1.367s var(--hide) forwards; }
-body:is([rare],[plat]) #xb #gleam { display: block; animation: xb-gleam-x 2.308s 2.631s 2 both, xb-gleam-o 2.308s 2.631s 2 both; }
-body:is([rare],[plat]) #xb #laurel { display: block; animation: xb-laurel-h 1.367s var(--hide) forwards; }
-#xb #laurel .stem { animation: xb-stem 0.55s cubic-bezier(0.33,0,0.2,1) 0.95s both; }
-#xb #laurel .leaf.l0 { animation: xb-leaf 0.4s cubic-bezier(0.3,0,0.4,1) 1.00s both; }
-#xb #laurel .leaf.l1 { animation: xb-leaf 0.4s cubic-bezier(0.3,0,0.4,1) 1.08s both; }
-#xb #laurel .leaf.l2 { animation: xb-leaf 0.4s cubic-bezier(0.3,0,0.4,1) 1.16s both; }
-#xb #laurel .leaf.l3 { animation: xb-leaf 0.4s cubic-bezier(0.3,0,0.4,1) 1.24s both; }
-#xb #laurel .leaf.l4 { animation: xb-leaf 0.4s cubic-bezier(0.3,0,0.4,1) 1.32s both; }
-#xb #laurel .leaf.l5 { animation: xb-leaf 0.4s cubic-bezier(0.3,0,0.4,1) 1.40s both; }
-body[plat] #xb .spark.s1 { animation: xs1-s 2.308s 2.631s 2 both, xs1-o 2.308s 2.631s 2 both; }
-body[plat] #xb .spark.s2 { animation: xs2-s 2.308s 2.631s 2 both, xs2-o 2.308s 2.631s 2 both; }
-body[plat] #xb .spark.s3 { animation: xs3-s 2.538s 2.631s 2 both, xs3-o 2.538s 2.631s 2 both; }
-body[plat] #xb .spark.s4 { animation: xs4-s 2.615s 2.631s 2 both, xs4-o 2.615s 2.631s 2 both; }
-body[plat] #xb .spark.s5 { animation: xs5-s 2.885s 2.631s 2 both, xs5-o 2.885s 2.631s 2 both; }
-body[plat] #xb .spark.s6 { animation: xs6-s 3.038s 2.631s 2 both, xs6-o 3.038s 2.631s 2 both; }
+body[plat] #xb #intro { animation: xf-mythic-in 4.0000s steps(120, jump-none) 0s both, xb-intro-om 4.001s 0s both, xb-intro-s 1.333s 0s both; }
+body[plat] #xb #ambient { animation: xf-mythic-idle 2.0000s steps(60) 0s infinite, xb-amb-om 4.000s 0s both, xb-amb-h 0.500s var(--hide) forwards; }
+body[plat] #xb #exit { animation: xf-mythic-ex 1.3667s steps(41, jump-none) var(--hide) both, xb-exit-v 0.001s var(--hide) forwards, xb-exit-s 1.367s var(--hide) forwards; }
+body[plat] #xb #intro { --base: url("img/mythic-intro.png"); --highlights: url("img/mythic-intro-highlights.png"); }
+body[plat] #xb #ambient { --base: url("img/mythic-idle.png"); --highlights: url("img/mythic-idle-highlights.png"); }
+body[plat] #xb #exit { --base: url("img/mythic-outro.png"); --highlights: url("img/mythic-outro-highlights.png"); }
+body[rare] #xb #gleam { display: block; animation: xb-gleam-x 2.308s 2.631s 2 both, xb-gleam-o 2.308s 2.631s 2 both; }
+#xb #laurel .stem { animation: xb-stem .45s linear 2.53s both, xb-stem .30s linear calc(var(--hide) + .16s) reverse forwards; }
+#xb #laurel .t1 .l0 { animation: xb-leaf .22s cubic-bezier(.3,0,.4,1) 2.550s both, xb-leaf-out .15s ease-in calc(var(--hide) + 0.320s) forwards; }
+#xb #laurel .t1 .l1 { animation: xb-leaf .22s cubic-bezier(.3,0,.4,1) 2.645s both, xb-leaf-out .15s ease-in calc(var(--hide) + 0.280s) forwards; }
+#xb #laurel .t1 .l2 { animation: xb-leaf .22s cubic-bezier(.3,0,.4,1) 2.740s both, xb-leaf-out .15s ease-in calc(var(--hide) + 0.240s) forwards; }
+#xb #laurel .t1 .l3 { animation: xb-leaf .22s cubic-bezier(.3,0,.4,1) 2.835s both, xb-leaf-out .15s ease-in calc(var(--hide) + 0.200s) forwards; }
+#xb #laurel .t1 .l4 { animation: xb-leaf .22s cubic-bezier(.3,0,.4,1) 2.930s both, xb-leaf-out .15s ease-in calc(var(--hide) + 0.160s) forwards; }
+#xb #laurel .t2 .l0 { animation: xb-leaf .22s cubic-bezier(.3,0,.4,1) 2.550s both, xb-leaf-out .15s ease-in calc(var(--hide) + 0.320s) forwards; }
+#xb #laurel .t2 .l1 { animation: xb-leaf .22s cubic-bezier(.3,0,.4,1) 2.597s both, xb-leaf-out .15s ease-in calc(var(--hide) + 0.300s) forwards; }
+#xb #laurel .t2 .l2 { animation: xb-leaf .22s cubic-bezier(.3,0,.4,1) 2.645s both, xb-leaf-out .15s ease-in calc(var(--hide) + 0.280s) forwards; }
+#xb #laurel .t2 .l3 { animation: xb-leaf .22s cubic-bezier(.3,0,.4,1) 2.692s both, xb-leaf-out .15s ease-in calc(var(--hide) + 0.260s) forwards; }
+#xb #laurel .t2 .l4 { animation: xb-leaf .22s cubic-bezier(.3,0,.4,1) 2.740s both, xb-leaf-out .15s ease-in calc(var(--hide) + 0.240s) forwards; }
+#xb #laurel .t2 .l5 { animation: xb-leaf .22s cubic-bezier(.3,0,.4,1) 2.787s both, xb-leaf-out .15s ease-in calc(var(--hide) + 0.220s) forwards; }
+#xb #laurel .t2 .l6 { animation: xb-leaf .22s cubic-bezier(.3,0,.4,1) 2.835s both, xb-leaf-out .15s ease-in calc(var(--hide) + 0.200s) forwards; }
+#xb #laurel .t2 .l7 { animation: xb-leaf .22s cubic-bezier(.3,0,.4,1) 2.882s both, xb-leaf-out .15s ease-in calc(var(--hide) + 0.180s) forwards; }
+#xb #laurel .t2 .l8 { animation: xb-leaf .22s cubic-bezier(.3,0,.4,1) 2.930s both, xb-leaf-out .15s ease-in calc(var(--hide) + 0.160s) forwards; }
+body[plat] #xb #gleam { display: block; animation: xm-gleam-x 3.038s 2.631s 2 both, xm-gleam-o 3.038s 2.631s 2 both; }
+body[plat] #xb .spark.s1 { display: block; animation: xs1-s 3.038s 2.631s 2 both, xs1-o 3.038s 2.631s 2 both; }
+body[plat] #xb .spark.s2 { display: block; animation: xs2-s 3.038s 2.631s 2 both, xs2-o 3.038s 2.631s 2 both; }
+body[plat] #xb .spark.s3 { display: block; animation: xs3-s 3.038s 2.631s 2 both, xs3-o 3.038s 2.631s 2 both; }
+body[plat] #xb .spark.s4 { display: block; animation: xs4-s 3.038s 2.631s 2 both, xs4-o 3.038s 2.631s 2 both; }
+body[plat] #xb .spark.s5 { display: block; animation: xs5-s 3.038s 2.631s 2 both, xs5-o 3.038s 2.631s 2 both; }
+body[plat] #xb .spark.s6 { display: block; animation: xs6-s 3.038s 2.631s 2 both, xs6-o 3.038s 2.631s 2 both; }
 body[plat] #xb #pulse1 { animation: xm-pulse-s 0.667s 0s both, xm-pulse-o 1.200s 0s both; }
 body[plat] #xb #pulse2 { animation: xm-pulse-s 0.667s 0.35s both, xm-pulse-o 1.200s 0.35s both; }
 body[plat] #xb #ripimg { animation: xm-ripimg-s 1.500s 2s both, xm-ripimg-o 1.400s 2s both; }
@@ -100,7 +139,7 @@ body[plat] #xb #glow { animation: xm-glow-o 4.500s 0s both, xm-glow-h 0.733s var
 body[plat] #xb #glowa { animation: xm-rot 9s linear infinite, xm-ga-s 2.5s linear infinite alternate, xm-ga-o 3.3s linear infinite alternate; }
 body[plat] #xb #glowb { animation: xm-rotr 7s linear infinite, xm-gb-s 2s linear infinite alternate, xm-gb-o 2.3s linear infinite alternate; }
 body[plat] #xb #aurora { display: block; }
-body[plat] #xb #aurora .fbau { animation: xm-au-f 14.750s steps(118) 0s infinite, xm-au-o 3.433s 0s both; }
+body[plat] #xb #aurora .fbau { background-size: 11800% 100%; animation: xm-au-f 14.750s steps(118, jump-none) 0s infinite, xm-au-o 3.433s 0s both; }
 body[plat] #xb #aurora { animation: xm-au-h 0.750s var(--hide) forwards, xm-au-hs 0.750s var(--hide) forwards; }
 
 @keyframes xr-light-s {
@@ -114,8 +153,8 @@ body[plat] #xb #aurora { animation: xm-au-h 0.750s var(--hide) forwards, xm-au-h
   100.000% { opacity: 0; animation-timing-function: linear; }
 }
 @keyframes xr-light-hs {
-  0.000% { scale: 0.97; animation-timing-function: linear; }
-  57.134% { scale: 0.97; animation-timing-function: cubic-bezier(0.45,0,0.75,-0.3); }
+  0.000% { scale: .97 .98; animation-timing-function: linear; }
+  57.134% { scale: .97 .98; animation-timing-function: cubic-bezier(0.45,0,0.75,-0.3); }
   100.000% { scale: 0; animation-timing-function: linear; }
 }
 @keyframes xr-light-hv {
@@ -137,8 +176,8 @@ body[plat] #xb #aurora { animation: xm-au-h 0.750s var(--hide) forwards, xm-au-h
   100.000% { opacity: 0; animation-timing-function: linear; }
 }
 @keyframes xr-med-hs {
-  0.000% { scale: 0.97; animation-timing-function: linear; }
-  60.000% { scale: 0.97; animation-timing-function: cubic-bezier(0.45,0,0.75,-0.3); }
+  0.000% { scale: .97 .98; animation-timing-function: linear; }
+  60.000% { scale: .97 .98; animation-timing-function: cubic-bezier(0.45,0,0.75,-0.3); }
   100.000% { scale: 0; animation-timing-function: linear; }
 }
 @keyframes xr-med-hv {
@@ -162,7 +201,7 @@ body[plat] #xb #aurora { animation: xm-au-h 0.750s var(--hide) forwards, xm-au-h
 @keyframes xr-dark-hs {
   0.000% { scale: 1; animation-timing-function: linear; }
   19.546% { scale: 1; animation-timing-function: linear; }
-  63.397% { scale: 1; animation-timing-function: cubic-bezier(0.7,0,0.84,0); }
+  63.397% { scale: 1; animation-timing-function: linear(0.0,6.6e-05,0.000137,0.000213,0.000295,0.000382,0.000476,0.000577,0.000685,0.000801,0.000925,0.001059,0.001201,0.001355,0.001519,0.001696,0.001885,0.002087,0.002305,0.002538,0.002789,0.003057,0.003345,0.003653,0.003985,0.00434,0.00472,0.005129,0.005567,0.006037,0.006541,0.007081,0.007661,0.008282,0.008949,0.009664,0.010431,0.011254,0.012136,0.013082,0.014097,0.015185,0.016352,0.017604,0.018946,0.020386,0.021931,0.023587,0.025364,0.027269,0.029312,0.031504,0.033854,0.036375,0.039079,0.041979,0.045088,0.048424,0.052001,0.055838,0.059953,0.064366,0.069099,0.074176,0.07962,0.08546,0.091722,0.098439,0.105643,0.113369,0.121655,0.130543,0.140074,0.150297,0.161261,0.17302,0.185631,0.199157,0.213664,0.229223,0.245909,0.263806,0.283,0.303586,0.325665,0.349344,0.374741,0.401979,0.431192,0.462523,0.496126,0.532165,0.570818,0.612273,0.656734,0.704419,0.755561,0.810411,0.869239,0.932332,1.0); }
   100.000% { scale: 0; animation-timing-function: linear; }
 }
 @keyframes xr-dark-hv {
@@ -193,18 +232,19 @@ body[plat] #xb #aurora { animation: xm-au-h 0.750s var(--hide) forwards, xm-au-h
   100.000% { scale: 1; animation-timing-function: linear; }
 }
 @keyframes xb-iconbg-ho {
-  0.000% { opacity: 1; animation-timing-function: cubic-bezier(0.7,0,0.84,0); }
+  0.000% { opacity: 1; animation-timing-function: linear(0.0,6.6e-05,0.000137,0.000213,0.000295,0.000382,0.000476,0.000577,0.000685,0.000801,0.000925,0.001059,0.001201,0.001355,0.001519,0.001696,0.001885,0.002087,0.002305,0.002538,0.002789,0.003057,0.003345,0.003653,0.003985,0.00434,0.00472,0.005129,0.005567,0.006037,0.006541,0.007081,0.007661,0.008282,0.008949,0.009664,0.010431,0.011254,0.012136,0.013082,0.014097,0.015185,0.016352,0.017604,0.018946,0.020386,0.021931,0.023587,0.025364,0.027269,0.029312,0.031504,0.033854,0.036375,0.039079,0.041979,0.045088,0.048424,0.052001,0.055838,0.059953,0.064366,0.069099,0.074176,0.07962,0.08546,0.091722,0.098439,0.105643,0.113369,0.121655,0.130543,0.140074,0.150297,0.161261,0.17302,0.185631,0.199157,0.213664,0.229223,0.245909,0.263806,0.283,0.303586,0.325665,0.349344,0.374741,0.401979,0.431192,0.462523,0.496126,0.532165,0.570818,0.612273,0.656734,0.704419,0.755561,0.810411,0.869239,0.932332,1.0); }
   100.000% { opacity: 0; animation-timing-function: linear; }
 }
 @keyframes xb-pill-s {
   0.000% { scale: 0 1; animation-timing-function: linear; }
-  58.898% { scale: 0 1; animation-timing-function: cubic-bezier(0.16,1,0.3,1); }
+  58.898% { scale: 0 1; animation-timing-function: linear(0.0,0.067668,0.130761,0.189589,0.244439,0.295581,0.343266,0.387727,0.429182,0.467835,0.503874,0.537477,0.568808,0.598021,0.625259,0.650656,0.674335,0.696414,0.717,0.736194,0.754091,0.770777,0.786336,0.800843,0.814369,0.82698,0.838739,0.849703,0.859926,0.869457,0.878345,0.886631,0.894357,0.901561,0.908278,0.91454,0.92038,0.925824,0.930901,0.935634,0.940047,0.944162,0.947999,0.951576,0.954912,0.958021,0.960921,0.963625,0.966146,0.968496,0.970688,0.972731,0.974636,0.976413,0.978069,0.979614,0.981054,0.982396,0.983648,0.984815,0.985903,0.986918,0.987864,0.988746,0.989569,0.990336,0.991051,0.991718,0.992339,0.992919,0.993459,0.993963,0.994433,0.994871,0.99528,0.99566,0.996015,0.996347,0.996655,0.996943,0.997211,0.997462,0.997695,0.997913,0.998115,0.998304,0.998481,0.998645,0.998799,0.998941,0.999075,0.999199,0.999315,0.999423,0.999524,0.999618,0.999705,0.999787,0.999863,0.999934,1.0); }
   100.000% { scale: 1 1; animation-timing-function: linear; }
 }
 @keyframes xb-pill-h {
-  0.000% { scale: 1 1; animation-timing-function: linear; }
+  0.000% { scale: 1 1; animation-timing-function: linear(0.0,6.6e-05,0.000137,0.000213,0.000295,0.000382,0.000476,0.000577,0.000685,0.000801,0.000925,0.001059,0.001201,0.001355,0.001519,0.001696,0.001885,0.002087,0.002305,0.002538,0.002789,0.003057,0.003345,0.003653,0.003985,0.00434,0.00472,0.005129,0.005567,0.006037,0.006541,0.007081,0.007661,0.008282,0.008949,0.009664,0.010431,0.011254,0.012136,0.013082,0.014097,0.015185,0.016352,0.017604,0.018946,0.020386,0.021931,0.023587,0.025364,0.027269,0.029312,0.031504,0.033854,0.036375,0.039079,0.041979,0.045088,0.048424,0.052001,0.055838,0.059953,0.064366,0.069099,0.074176,0.07962,0.08546,0.091722,0.098439,0.105643,0.113369,0.121655,0.130543,0.140074,0.150297,0.161261,0.17302,0.185631,0.199157,0.213664,0.229223,0.245909,0.263806,0.283,0.303586,0.325665,0.349344,0.374741,0.401979,0.431192,0.462523,0.496126,0.532165,0.570818,0.612273,0.656734,0.704419,0.755561,0.810411,0.869239,0.932332,1.0); }
   100.000% { scale: 0 1; animation-timing-function: linear; }
 }
+@keyframes xb-collapse { from { visibility: visible; } to { visibility: hidden; } }
 @keyframes xb-shadow-o {
   0.000% { opacity: 0; animation-timing-function: linear; }
   76.048% { opacity: 0; animation-timing-function: linear; }
@@ -212,16 +252,17 @@ body[plat] #xb #aurora { animation: xm-au-h 0.750s var(--hide) forwards, xm-au-h
 }
 @keyframes xb-shadow-ho {
   0.000% { opacity: 1; animation-timing-function: linear; }
-  44.978% { opacity: 1; animation-timing-function: cubic-bezier(0.7,0,0.84,0); }
+  44.978% { opacity: 1; animation-timing-function: linear(0.0,6.6e-05,0.000137,0.000213,0.000295,0.000382,0.000476,0.000577,0.000685,0.000801,0.000925,0.001059,0.001201,0.001355,0.001519,0.001696,0.001885,0.002087,0.002305,0.002538,0.002789,0.003057,0.003345,0.003653,0.003985,0.00434,0.00472,0.005129,0.005567,0.006037,0.006541,0.007081,0.007661,0.008282,0.008949,0.009664,0.010431,0.011254,0.012136,0.013082,0.014097,0.015185,0.016352,0.017604,0.018946,0.020386,0.021931,0.023587,0.025364,0.027269,0.029312,0.031504,0.033854,0.036375,0.039079,0.041979,0.045088,0.048424,0.052001,0.055838,0.059953,0.064366,0.069099,0.074176,0.07962,0.08546,0.091722,0.098439,0.105643,0.113369,0.121655,0.130543,0.140074,0.150297,0.161261,0.17302,0.185631,0.199157,0.213664,0.229223,0.245909,0.263806,0.283,0.303586,0.325665,0.349344,0.374741,0.401979,0.431192,0.462523,0.496126,0.532165,0.570818,0.612273,0.656734,0.704419,0.755561,0.810411,0.869239,0.932332,1.0); }
   100.000% { opacity: 0; animation-timing-function: linear; }
 }
+@keyframes xb-shadow-edge { from { filter: opacity(0); } to { filter: opacity(1); } }
 @keyframes xb-img-x {
   0.000% { left: calc(50% - 50px); animation-timing-function: linear; }
-  58.898% { left: calc(50% - 50px); animation-timing-function: cubic-bezier(0.16,1,0.3,1); }
+  58.898% { left: calc(50% - 50px); animation-timing-function: linear(0.0,0.067668,0.130761,0.189589,0.244439,0.295581,0.343266,0.387727,0.429182,0.467835,0.503874,0.537477,0.568808,0.598021,0.625259,0.650656,0.674335,0.696414,0.717,0.736194,0.754091,0.770777,0.786336,0.800843,0.814369,0.82698,0.838739,0.849703,0.859926,0.869457,0.878345,0.886631,0.894357,0.901561,0.908278,0.91454,0.92038,0.925824,0.930901,0.935634,0.940047,0.944162,0.947999,0.951576,0.954912,0.958021,0.960921,0.963625,0.966146,0.968496,0.970688,0.972731,0.974636,0.976413,0.978069,0.979614,0.981054,0.982396,0.983648,0.984815,0.985903,0.986918,0.987864,0.988746,0.989569,0.990336,0.991051,0.991718,0.992339,0.992919,0.993459,0.993963,0.994433,0.994871,0.99528,0.99566,0.996015,0.996347,0.996655,0.996943,0.997211,0.997462,0.997695,0.997913,0.998115,0.998304,0.998481,0.998645,0.998799,0.998941,0.999075,0.999199,0.999315,0.999423,0.999524,0.999618,0.999705,0.999787,0.999863,0.999934,1.0); }
   100.000% { left: -65px; animation-timing-function: linear; }
 }
 @keyframes xb-img-hx {
-  0.000% { left: -65px; animation-timing-function: linear; }
+  0.000% { left: -65px; animation-timing-function: linear(0.0,6.6e-05,0.000137,0.000213,0.000295,0.000382,0.000476,0.000577,0.000685,0.000801,0.000925,0.001059,0.001201,0.001355,0.001519,0.001696,0.001885,0.002087,0.002305,0.002538,0.002789,0.003057,0.003345,0.003653,0.003985,0.00434,0.00472,0.005129,0.005567,0.006037,0.006541,0.007081,0.007661,0.008282,0.008949,0.009664,0.010431,0.011254,0.012136,0.013082,0.014097,0.015185,0.016352,0.017604,0.018946,0.020386,0.021931,0.023587,0.025364,0.027269,0.029312,0.031504,0.033854,0.036375,0.039079,0.041979,0.045088,0.048424,0.052001,0.055838,0.059953,0.064366,0.069099,0.074176,0.07962,0.08546,0.091722,0.098439,0.105643,0.113369,0.121655,0.130543,0.140074,0.150297,0.161261,0.17302,0.185631,0.199157,0.213664,0.229223,0.245909,0.263806,0.283,0.303586,0.325665,0.349344,0.374741,0.401979,0.431192,0.462523,0.496126,0.532165,0.570818,0.612273,0.656734,0.704419,0.755561,0.810411,0.869239,0.932332,1.0); }
   100.000% { left: calc(50% - 50px); animation-timing-function: linear; }
 }
 @keyframes xb-text-o {
@@ -231,30 +272,27 @@ body[plat] #xb #aurora { animation: xm-au-h 0.750s var(--hide) forwards, xm-au-h
 }
 @keyframes xb-text-x {
   0.000% { translate: 900px 0; animation-timing-function: linear; }
-  57.137% { translate: 900px 0; animation-timing-function: cubic-bezier(0.16,1,0.3,1); }
+  57.137% { translate: 900px 0; animation-timing-function: linear(0.0,0.067668,0.130761,0.189589,0.244439,0.295581,0.343266,0.387727,0.429182,0.467835,0.503874,0.537477,0.568808,0.598021,0.625259,0.650656,0.674335,0.696414,0.717,0.736194,0.754091,0.770777,0.786336,0.800843,0.814369,0.82698,0.838739,0.849703,0.859926,0.869457,0.878345,0.886631,0.894357,0.901561,0.908278,0.91454,0.92038,0.925824,0.930901,0.935634,0.940047,0.944162,0.947999,0.951576,0.954912,0.958021,0.960921,0.963625,0.966146,0.968496,0.970688,0.972731,0.974636,0.976413,0.978069,0.979614,0.981054,0.982396,0.983648,0.984815,0.985903,0.986918,0.987864,0.988746,0.989569,0.990336,0.991051,0.991718,0.992339,0.992919,0.993459,0.993963,0.994433,0.994871,0.99528,0.99566,0.996015,0.996347,0.996655,0.996943,0.997211,0.997462,0.997695,0.997913,0.998115,0.998304,0.998481,0.998645,0.998799,0.998941,0.999075,0.999199,0.999315,0.999423,0.999524,0.999618,0.999705,0.999787,0.999863,0.999934,1.0); }
   100.000% { translate: 0 0; animation-timing-function: linear; }
 }
-@keyframes xb-text-ho {
-  0.000% { opacity: 0; animation-timing-function: linear; }
-  100.000% { opacity: 0; animation-timing-function: linear; }
-}
+@keyframes xb-text-ho { from { opacity: 1; } to { opacity: 0; } }
 @keyframes xb-front {
-  0.000% { translate: 0 0; animation-timing-function: cubic-bezier(0.7,0,0.84,0); }
+  0.000% { translate: 0 0; animation-timing-function: linear(0.0,6.6e-05,0.000137,0.000213,0.000295,0.000382,0.000476,0.000577,0.000685,0.000801,0.000925,0.001059,0.001201,0.001355,0.001519,0.001696,0.001885,0.002087,0.002305,0.002538,0.002789,0.003057,0.003345,0.003653,0.003985,0.00434,0.00472,0.005129,0.005567,0.006037,0.006541,0.007081,0.007661,0.008282,0.008949,0.009664,0.010431,0.011254,0.012136,0.013082,0.014097,0.015185,0.016352,0.017604,0.018946,0.020386,0.021931,0.023587,0.025364,0.027269,0.029312,0.031504,0.033854,0.036375,0.039079,0.041979,0.045088,0.048424,0.052001,0.055838,0.059953,0.064366,0.069099,0.074176,0.07962,0.08546,0.091722,0.098439,0.105643,0.113369,0.121655,0.130543,0.140074,0.150297,0.161261,0.17302,0.185631,0.199157,0.213664,0.229223,0.245909,0.263806,0.283,0.303586,0.325665,0.349344,0.374741,0.401979,0.431192,0.462523,0.496126,0.532165,0.570818,0.612273,0.656734,0.704419,0.755561,0.810411,0.869239,0.932332,1.0); }
   100.000% { translate: 0 -100px; animation-timing-function: linear; }
 }
 @keyframes xb-back {
   0.000% { translate: 0 100px; animation-timing-function: linear; }
-  27.971% { translate: 0 100px; animation-timing-function: cubic-bezier(0.16,1,0.3,1); }
+  27.971% { translate: 0 100px; animation-timing-function: linear(0.0,0.067668,0.130761,0.189589,0.244439,0.295581,0.343266,0.387727,0.429182,0.467835,0.503874,0.537477,0.568808,0.598021,0.625259,0.650656,0.674335,0.696414,0.717,0.736194,0.754091,0.770777,0.786336,0.800843,0.814369,0.82698,0.838739,0.849703,0.859926,0.869457,0.878345,0.886631,0.894357,0.901561,0.908278,0.91454,0.92038,0.925824,0.930901,0.935634,0.940047,0.944162,0.947999,0.951576,0.954912,0.958021,0.960921,0.963625,0.966146,0.968496,0.970688,0.972731,0.974636,0.976413,0.978069,0.979614,0.981054,0.982396,0.983648,0.984815,0.985903,0.986918,0.987864,0.988746,0.989569,0.990336,0.991051,0.991718,0.992339,0.992919,0.993459,0.993963,0.994433,0.994871,0.99528,0.99566,0.996015,0.996347,0.996655,0.996943,0.997211,0.997462,0.997695,0.997913,0.998115,0.998304,0.998481,0.998645,0.998799,0.998941,0.999075,0.999199,0.999315,0.999423,0.999524,0.999618,0.999705,0.999787,0.999863,0.999934,1.0); }
   100.000% { translate: 0 0; animation-timing-function: linear; }
 }
 @keyframes xb-intro-o {
-  0.000% { opacity: 0; animation-timing-function: cubic-bezier(0.7,0,0.84,0); }
+  0.000% { opacity: 0; animation-timing-function: linear(0.0,6.6e-05,0.000137,0.000213,0.000295,0.000382,0.000476,0.000577,0.000685,0.000801,0.000925,0.001059,0.001201,0.001355,0.001519,0.001696,0.001885,0.002087,0.002305,0.002538,0.002789,0.003057,0.003345,0.003653,0.003985,0.00434,0.00472,0.005129,0.005567,0.006037,0.006541,0.007081,0.007661,0.008282,0.008949,0.009664,0.010431,0.011254,0.012136,0.013082,0.014097,0.015185,0.016352,0.017604,0.018946,0.020386,0.021931,0.023587,0.025364,0.027269,0.029312,0.031504,0.033854,0.036375,0.039079,0.041979,0.045088,0.048424,0.052001,0.055838,0.059953,0.064366,0.069099,0.074176,0.07962,0.08546,0.091722,0.098439,0.105643,0.113369,0.121655,0.130543,0.140074,0.150297,0.161261,0.17302,0.185631,0.199157,0.213664,0.229223,0.245909,0.263806,0.283,0.303586,0.325665,0.349344,0.374741,0.401979,0.431192,0.462523,0.496126,0.532165,0.570818,0.612273,0.656734,0.704419,0.755561,0.810411,0.869239,0.932332,1.0); }
   24.704% { opacity: 1; animation-timing-function: linear; }
   96.296% { opacity: 1; animation-timing-function: linear; }
   100.000% { opacity: 0; animation-timing-function: linear; }
 }
 @keyframes xb-intro-om {
-  0.000% { opacity: 0; animation-timing-function: cubic-bezier(0.7,0,0.84,0); }
+  0.000% { opacity: 0; animation-timing-function: linear(0.0,6.6e-05,0.000137,0.000213,0.000295,0.000382,0.000476,0.000577,0.000685,0.000801,0.000925,0.001059,0.001201,0.001355,0.001519,0.001696,0.001885,0.002087,0.002305,0.002538,0.002789,0.003057,0.003345,0.003653,0.003985,0.00434,0.00472,0.005129,0.005567,0.006037,0.006541,0.007081,0.007661,0.008282,0.008949,0.009664,0.010431,0.011254,0.012136,0.013082,0.014097,0.015185,0.016352,0.017604,0.018946,0.020386,0.021931,0.023587,0.025364,0.027269,0.029312,0.031504,0.033854,0.036375,0.039079,0.041979,0.045088,0.048424,0.052001,0.055838,0.059953,0.064366,0.069099,0.074176,0.07962,0.08546,0.091722,0.098439,0.105643,0.113369,0.121655,0.130543,0.140074,0.150297,0.161261,0.17302,0.185631,0.199157,0.213664,0.229223,0.245909,0.263806,0.283,0.303586,0.325665,0.349344,0.374741,0.401979,0.431192,0.462523,0.496126,0.532165,0.570818,0.612273,0.656734,0.704419,0.755561,0.810411,0.869239,0.932332,1.0); }
   16.671% { opacity: 1; animation-timing-function: linear; }
   99.975% { opacity: 1; animation-timing-function: linear; }
   100.000% { opacity: 0; animation-timing-function: linear; }
@@ -276,7 +314,7 @@ body[plat] #xb #aurora { animation: xm-au-h 0.750s var(--hide) forwards, xm-au-h
   100.000% { opacity: 1; animation-timing-function: linear; }
 }
 @keyframes xb-amb-h {
-  0.000% { opacity: 1; animation-timing-function: cubic-bezier(0.7,0,0.84,0); }
+  0.000% { opacity: 1; animation-timing-function: linear(0.0,6.6e-05,0.000137,0.000213,0.000295,0.000382,0.000476,0.000577,0.000685,0.000801,0.000925,0.001059,0.001201,0.001355,0.001519,0.001696,0.001885,0.002087,0.002305,0.002538,0.002789,0.003057,0.003345,0.003653,0.003985,0.00434,0.00472,0.005129,0.005567,0.006037,0.006541,0.007081,0.007661,0.008282,0.008949,0.009664,0.010431,0.011254,0.012136,0.013082,0.014097,0.015185,0.016352,0.017604,0.018946,0.020386,0.021931,0.023587,0.025364,0.027269,0.029312,0.031504,0.033854,0.036375,0.039079,0.041979,0.045088,0.048424,0.052001,0.055838,0.059953,0.064366,0.069099,0.074176,0.07962,0.08546,0.091722,0.098439,0.105643,0.113369,0.121655,0.130543,0.140074,0.150297,0.161261,0.17302,0.185631,0.199157,0.213664,0.229223,0.245909,0.263806,0.283,0.303586,0.325665,0.349344,0.374741,0.401979,0.431192,0.462523,0.496126,0.532165,0.570818,0.612273,0.656734,0.704419,0.755561,0.810411,0.869239,0.932332,1.0); }
   100.000% { opacity: 0; animation-timing-function: linear; }
 }
 @keyframes xb-exit-v {
@@ -285,7 +323,7 @@ body[plat] #xb #aurora { animation: xm-au-h 0.750s var(--hide) forwards, xm-au-h
 }
 @keyframes xb-exit-s {
   0.000% { scale: 1; animation-timing-function: linear; }
-  56.108% { scale: 1; animation-timing-function: cubic-bezier(0.7,0,0.84,0); }
+  56.108% { scale: 1; animation-timing-function: linear(0.0,6.6e-05,0.000137,0.000213,0.000295,0.000382,0.000476,0.000577,0.000685,0.000801,0.000925,0.001059,0.001201,0.001355,0.001519,0.001696,0.001885,0.002087,0.002305,0.002538,0.002789,0.003057,0.003345,0.003653,0.003985,0.00434,0.00472,0.005129,0.005567,0.006037,0.006541,0.007081,0.007661,0.008282,0.008949,0.009664,0.010431,0.011254,0.012136,0.013082,0.014097,0.015185,0.016352,0.017604,0.018946,0.020386,0.021931,0.023587,0.025364,0.027269,0.029312,0.031504,0.033854,0.036375,0.039079,0.041979,0.045088,0.048424,0.052001,0.055838,0.059953,0.064366,0.069099,0.074176,0.07962,0.08546,0.091722,0.098439,0.105643,0.113369,0.121655,0.130543,0.140074,0.150297,0.161261,0.17302,0.185631,0.199157,0.213664,0.229223,0.245909,0.263806,0.283,0.303586,0.325665,0.349344,0.374741,0.401979,0.431192,0.462523,0.496126,0.532165,0.570818,0.612273,0.656734,0.704419,0.755561,0.810411,0.869239,0.932332,1.0); }
   100.000% { scale: 0; animation-timing-function: linear; }
 }
 @keyframes xf-trophy-in { from { background-position-x: 0; } to { background-position-x: -5304px; } }
@@ -307,80 +345,95 @@ body[plat] #xb #aurora { animation: xm-au-h 0.750s var(--hide) forwards, xm-au-h
   66.667% { opacity: 0.8; animation-timing-function: linear; }
   100.000% { opacity: 0; animation-timing-function: linear; }
 }
-@keyframes xb-laurel-h {
-  0.000% { scale: 1; animation-timing-function: linear; }
-  56.108% { scale: 1; animation-timing-function: cubic-bezier(0.7,0,0.84,0); }
-  100.000% { scale: 0; animation-timing-function: linear; }
-}
 @keyframes xb-stem { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes xb-leaf { 0% { scale: 0; rotate: -25deg; } 70% { scale: 1.12; rotate: 4deg; } 100% { scale: 1; rotate: 0deg; } }
+@keyframes xb-leaf-out { from { scale: 1; rotate: 0deg; } to { scale: 0; rotate: -25deg; } }
+@keyframes xm-gleam-x {
+  0.000% { translate: -100px 0; animation-timing-function: linear; }
+  25.316% { translate: -100px 0; animation-timing-function: linear; }
+  75.949% { translate: 100px 0; animation-timing-function: linear; }
+  100.000% { translate: 100px 0; animation-timing-function: linear; }
+}
+@keyframes xm-gleam-o {
+  0.000% { opacity: 0; animation-timing-function: linear; }
+  25.316% { opacity: 0; animation-timing-function: linear; }
+  50.633% { opacity: 0.8; animation-timing-function: linear; }
+  75.949% { opacity: 0; animation-timing-function: linear; }
+  100.000% { opacity: 0; animation-timing-function: linear; }
+}
 @keyframes xs1-s {
   0.000% { scale: 0.3 0.3; animation-timing-function: linear; }
-  33.333% { scale: 0.3 0.3; animation-timing-function: cubic-bezier(0.7,0,0.84,0); }
-  61.667% { scale: 2 1.6; animation-timing-function: linear; }
-  91.667% { scale: 0.3 0.3; animation-timing-function: linear; }
+  25.316% { scale: 0.3 0.3; animation-timing-function: linear(0.0,6.6e-05,0.000137,0.000213,0.000295,0.000382,0.000476,0.000577,0.000685,0.000801,0.000925,0.001059,0.001201,0.001355,0.001519,0.001696,0.001885,0.002087,0.002305,0.002538,0.002789,0.003057,0.003345,0.003653,0.003985,0.00434,0.00472,0.005129,0.005567,0.006037,0.006541,0.007081,0.007661,0.008282,0.008949,0.009664,0.010431,0.011254,0.012136,0.013082,0.014097,0.015185,0.016352,0.017604,0.018946,0.020386,0.021931,0.023587,0.025364,0.027269,0.029312,0.031504,0.033854,0.036375,0.039079,0.041979,0.045088,0.048424,0.052001,0.055838,0.059953,0.064366,0.069099,0.074176,0.07962,0.08546,0.091722,0.098439,0.105643,0.113369,0.121655,0.130543,0.140074,0.150297,0.161261,0.17302,0.185631,0.199157,0.213664,0.229223,0.245909,0.263806,0.283,0.303586,0.325665,0.349344,0.374741,0.401979,0.431192,0.462523,0.496126,0.532165,0.570818,0.612273,0.656734,0.704419,0.755561,0.810411,0.869239,0.932332,1.0); }
+  46.835% { scale: 2 1.6; animation-timing-function: linear; }
+  69.620% { scale: 0.3 0.3; animation-timing-function: linear; }
   100.000% { scale: 0.3 0.3; animation-timing-function: linear; }
 }
 @keyframes xs1-o {
   0.000% { opacity: 0; animation-timing-function: linear; }
-  33.333% { opacity: 0; animation-timing-function: linear; }
-  61.667% { opacity: 1; animation-timing-function: linear; }
-  91.667% { opacity: 0; animation-timing-function: linear; }
+  25.316% { opacity: 0; animation-timing-function: linear; }
+  46.835% { opacity: 1; animation-timing-function: linear; }
+  69.620% { opacity: 0; animation-timing-function: linear; }
   100.000% { opacity: 0; animation-timing-function: linear; }
 }
 @keyframes xs2-s {
   0.000% { scale: 0.3 0.3; animation-timing-function: linear; }
-  43.333% { scale: 0.3 0.3; animation-timing-function: cubic-bezier(0.7,0,0.84,0); }
-  70.000% { scale: 1.6 2.4; animation-timing-function: linear; }
-  96.667% { scale: 0.3 0.3; animation-timing-function: linear; }
+  32.911% { scale: 0.3 0.3; animation-timing-function: linear(0.0,6.6e-05,0.000137,0.000213,0.000295,0.000382,0.000476,0.000577,0.000685,0.000801,0.000925,0.001059,0.001201,0.001355,0.001519,0.001696,0.001885,0.002087,0.002305,0.002538,0.002789,0.003057,0.003345,0.003653,0.003985,0.00434,0.00472,0.005129,0.005567,0.006037,0.006541,0.007081,0.007661,0.008282,0.008949,0.009664,0.010431,0.011254,0.012136,0.013082,0.014097,0.015185,0.016352,0.017604,0.018946,0.020386,0.021931,0.023587,0.025364,0.027269,0.029312,0.031504,0.033854,0.036375,0.039079,0.041979,0.045088,0.048424,0.052001,0.055838,0.059953,0.064366,0.069099,0.074176,0.07962,0.08546,0.091722,0.098439,0.105643,0.113369,0.121655,0.130543,0.140074,0.150297,0.161261,0.17302,0.185631,0.199157,0.213664,0.229223,0.245909,0.263806,0.283,0.303586,0.325665,0.349344,0.374741,0.401979,0.431192,0.462523,0.496126,0.532165,0.570818,0.612273,0.656734,0.704419,0.755561,0.810411,0.869239,0.932332,1.0); }
+  53.165% { scale: 1.6 2.4; animation-timing-function: linear; }
+  73.418% { scale: 0.3 0.3; animation-timing-function: linear; }
   100.000% { scale: 0.3 0.3; animation-timing-function: linear; }
 }
 @keyframes xs2-o {
   0.000% { opacity: 0; animation-timing-function: linear; }
-  43.333% { opacity: 0; animation-timing-function: linear; }
-  70.000% { opacity: 1; animation-timing-function: linear; }
-  96.667% { opacity: 0; animation-timing-function: linear; }
+  32.911% { opacity: 0; animation-timing-function: linear; }
+  53.165% { opacity: 1; animation-timing-function: linear; }
+  73.418% { opacity: 0; animation-timing-function: linear; }
   100.000% { opacity: 0; animation-timing-function: linear; }
 }
 @keyframes xs3-s {
   0.000% { scale: 0.3 0.3; animation-timing-function: linear; }
-  42.424% { scale: 0.3 0.3; animation-timing-function: cubic-bezier(0.7,0,0.84,0); }
-  71.212% { scale: 3 3; animation-timing-function: linear; }
+  35.443% { scale: 0.3 0.3; animation-timing-function: linear(0.0,6.6e-05,0.000137,0.000213,0.000295,0.000382,0.000476,0.000577,0.000685,0.000801,0.000925,0.001059,0.001201,0.001355,0.001519,0.001696,0.001885,0.002087,0.002305,0.002538,0.002789,0.003057,0.003345,0.003653,0.003985,0.00434,0.00472,0.005129,0.005567,0.006037,0.006541,0.007081,0.007661,0.008282,0.008949,0.009664,0.010431,0.011254,0.012136,0.013082,0.014097,0.015185,0.016352,0.017604,0.018946,0.020386,0.021931,0.023587,0.025364,0.027269,0.029312,0.031504,0.033854,0.036375,0.039079,0.041979,0.045088,0.048424,0.052001,0.055838,0.059953,0.064366,0.069099,0.074176,0.07962,0.08546,0.091722,0.098439,0.105643,0.113369,0.121655,0.130543,0.140074,0.150297,0.161261,0.17302,0.185631,0.199157,0.213664,0.229223,0.245909,0.263806,0.283,0.303586,0.325665,0.349344,0.374741,0.401979,0.431192,0.462523,0.496126,0.532165,0.570818,0.612273,0.656734,0.704419,0.755561,0.810411,0.869239,0.932332,1.0); }
+  59.494% { scale: 3 3; animation-timing-function: linear; }
+  83.544% { scale: 0.3 0.3; animation-timing-function: linear; }
   100.000% { scale: 0.3 0.3; animation-timing-function: linear; }
 }
 @keyframes xs3-o {
   0.000% { opacity: 0; animation-timing-function: linear; }
-  42.424% { opacity: 0; animation-timing-function: linear; }
-  71.212% { opacity: 1; animation-timing-function: linear; }
+  35.443% { opacity: 0; animation-timing-function: linear; }
+  59.494% { opacity: 1; animation-timing-function: linear; }
+  83.544% { opacity: 0; animation-timing-function: linear; }
   100.000% { opacity: 0; animation-timing-function: linear; }
 }
 @keyframes xs4-s {
   0.000% { scale: 0.3 0.3; animation-timing-function: linear; }
-  51.471% { scale: 0.3 0.3; animation-timing-function: cubic-bezier(0.7,0,0.84,0); }
-  75.000% { scale: 2.2 1.6; animation-timing-function: linear; }
+  44.304% { scale: 0.3 0.3; animation-timing-function: linear(0.0,6.6e-05,0.000137,0.000213,0.000295,0.000382,0.000476,0.000577,0.000685,0.000801,0.000925,0.001059,0.001201,0.001355,0.001519,0.001696,0.001885,0.002087,0.002305,0.002538,0.002789,0.003057,0.003345,0.003653,0.003985,0.00434,0.00472,0.005129,0.005567,0.006037,0.006541,0.007081,0.007661,0.008282,0.008949,0.009664,0.010431,0.011254,0.012136,0.013082,0.014097,0.015185,0.016352,0.017604,0.018946,0.020386,0.021931,0.023587,0.025364,0.027269,0.029312,0.031504,0.033854,0.036375,0.039079,0.041979,0.045088,0.048424,0.052001,0.055838,0.059953,0.064366,0.069099,0.074176,0.07962,0.08546,0.091722,0.098439,0.105643,0.113369,0.121655,0.130543,0.140074,0.150297,0.161261,0.17302,0.185631,0.199157,0.213664,0.229223,0.245909,0.263806,0.283,0.303586,0.325665,0.349344,0.374741,0.401979,0.431192,0.462523,0.496126,0.532165,0.570818,0.612273,0.656734,0.704419,0.755561,0.810411,0.869239,0.932332,1.0); }
+  64.557% { scale: 2.2 1.6; animation-timing-function: linear; }
+  86.076% { scale: 0.3 0.3; animation-timing-function: linear; }
   100.000% { scale: 0.3 0.3; animation-timing-function: linear; }
 }
 @keyframes xs4-o {
   0.000% { opacity: 0; animation-timing-function: linear; }
-  51.471% { opacity: 0; animation-timing-function: linear; }
-  75.000% { opacity: 1; animation-timing-function: linear; }
+  44.304% { opacity: 0; animation-timing-function: linear; }
+  64.557% { opacity: 1; animation-timing-function: linear; }
+  86.076% { opacity: 0; animation-timing-function: linear; }
   100.000% { opacity: 0; animation-timing-function: linear; }
 }
 @keyframes xs5-s {
   0.000% { scale: 0.3 0.3; animation-timing-function: linear; }
-  52.000% { scale: 0.3 0.3; animation-timing-function: cubic-bezier(0.7,0,0.84,0); }
-  76.000% { scale: 2.4 1.8; animation-timing-function: linear; }
+  49.367% { scale: 0.3 0.3; animation-timing-function: linear(0.0,6.6e-05,0.000137,0.000213,0.000295,0.000382,0.000476,0.000577,0.000685,0.000801,0.000925,0.001059,0.001201,0.001355,0.001519,0.001696,0.001885,0.002087,0.002305,0.002538,0.002789,0.003057,0.003345,0.003653,0.003985,0.00434,0.00472,0.005129,0.005567,0.006037,0.006541,0.007081,0.007661,0.008282,0.008949,0.009664,0.010431,0.011254,0.012136,0.013082,0.014097,0.015185,0.016352,0.017604,0.018946,0.020386,0.021931,0.023587,0.025364,0.027269,0.029312,0.031504,0.033854,0.036375,0.039079,0.041979,0.045088,0.048424,0.052001,0.055838,0.059953,0.064366,0.069099,0.074176,0.07962,0.08546,0.091722,0.098439,0.105643,0.113369,0.121655,0.130543,0.140074,0.150297,0.161261,0.17302,0.185631,0.199157,0.213664,0.229223,0.245909,0.263806,0.283,0.303586,0.325665,0.349344,0.374741,0.401979,0.431192,0.462523,0.496126,0.532165,0.570818,0.612273,0.656734,0.704419,0.755561,0.810411,0.869239,0.932332,1.0); }
+  72.152% { scale: 2.4 1.8; animation-timing-function: linear; }
+  94.937% { scale: 0.3 0.3; animation-timing-function: linear; }
   100.000% { scale: 0.3 0.3; animation-timing-function: linear; }
 }
 @keyframes xs5-o {
   0.000% { opacity: 0; animation-timing-function: linear; }
-  52.000% { opacity: 0; animation-timing-function: linear; }
-  76.000% { opacity: 1; animation-timing-function: linear; }
+  49.367% { opacity: 0; animation-timing-function: linear; }
+  72.152% { opacity: 1; animation-timing-function: linear; }
+  94.937% { opacity: 0; animation-timing-function: linear; }
   100.000% { opacity: 0; animation-timing-function: linear; }
 }
 @keyframes xs6-s {
   0.000% { scale: 0.3 0.3; animation-timing-function: linear; }
-  55.696% { scale: 0.3 0.3; animation-timing-function: cubic-bezier(0.7,0,0.84,0); }
+  55.696% { scale: 0.3 0.3; animation-timing-function: linear(0.0,6.6e-05,0.000137,0.000213,0.000295,0.000382,0.000476,0.000577,0.000685,0.000801,0.000925,0.001059,0.001201,0.001355,0.001519,0.001696,0.001885,0.002087,0.002305,0.002538,0.002789,0.003057,0.003345,0.003653,0.003985,0.00434,0.00472,0.005129,0.005567,0.006037,0.006541,0.007081,0.007661,0.008282,0.008949,0.009664,0.010431,0.011254,0.012136,0.013082,0.014097,0.015185,0.016352,0.017604,0.018946,0.020386,0.021931,0.023587,0.025364,0.027269,0.029312,0.031504,0.033854,0.036375,0.039079,0.041979,0.045088,0.048424,0.052001,0.055838,0.059953,0.064366,0.069099,0.074176,0.07962,0.08546,0.091722,0.098439,0.105643,0.113369,0.121655,0.130543,0.140074,0.150297,0.161261,0.17302,0.185631,0.199157,0.213664,0.229223,0.245909,0.263806,0.283,0.303586,0.325665,0.349344,0.374741,0.401979,0.431192,0.462523,0.496126,0.532165,0.570818,0.612273,0.656734,0.704419,0.755561,0.810411,0.869239,0.932332,1.0); }
   77.215% { scale: 2.7 3; animation-timing-function: linear; }
   100.000% { scale: 0.3 0.3; animation-timing-function: linear; }
 }
@@ -391,7 +444,7 @@ body[plat] #xb #aurora { animation: xm-au-h 0.750s var(--hide) forwards, xm-au-h
   100.000% { opacity: 0; animation-timing-function: linear; }
 }
 @keyframes xm-pulse-s {
-  0.000% { scale: 0.6; animation-timing-function: linear; }
+  0.000% { scale: 0.6; animation-timing-function: cubic-bezier(0.6,0,0.1,1); }
   100.000% { scale: 1.35; animation-timing-function: linear; }
 }
 @keyframes xm-pulse-o {
@@ -401,25 +454,25 @@ body[plat] #xb #aurora { animation: xm-au-h 0.750s var(--hide) forwards, xm-au-h
   100.000% { opacity: 0; animation-timing-function: linear; }
 }
 @keyframes xm-ripimg-s {
-  0.000% { scale: 0; animation-timing-function: linear; }
+  0.000% { scale: 0; animation-timing-function: cubic-bezier(0,0,0,1); }
   100.000% { scale: 1.2; animation-timing-function: linear; }
 }
 @keyframes xm-ripimg-o {
-  0.000% { opacity: 1; animation-timing-function: linear; }
+  0.000% { opacity: 1; animation-timing-function: cubic-bezier(0.4,0,0.2,1); }
   100.000% { opacity: 0; animation-timing-function: linear; }
 }
 @keyframes xm-glow-o {
   0.000% { opacity: 0; animation-timing-function: linear; }
   20.000% { opacity: 1; animation-timing-function: linear; }
-  73.333% { opacity: 1; animation-timing-function: linear; }
+  73.333% { opacity: 1; animation-timing-function: cubic-bezier(0.4,0,0.2,1); }
   100.000% { opacity: 0.8; animation-timing-function: linear; }
 }
 @keyframes xm-glow-h {
-  0.000% { opacity: 0.8; animation-timing-function: linear; }
+  0.000% { opacity: 0.8; animation-timing-function: linear(0.0,6.6e-05,0.000137,0.000213,0.000295,0.000382,0.000476,0.000577,0.000685,0.000801,0.000925,0.001059,0.001201,0.001355,0.001519,0.001696,0.001885,0.002087,0.002305,0.002538,0.002789,0.003057,0.003345,0.003653,0.003985,0.00434,0.00472,0.005129,0.005567,0.006037,0.006541,0.007081,0.007661,0.008282,0.008949,0.009664,0.010431,0.011254,0.012136,0.013082,0.014097,0.015185,0.016352,0.017604,0.018946,0.020386,0.021931,0.023587,0.025364,0.027269,0.029312,0.031504,0.033854,0.036375,0.039079,0.041979,0.045088,0.048424,0.052001,0.055838,0.059953,0.064366,0.069099,0.074176,0.07962,0.08546,0.091722,0.098439,0.105643,0.113369,0.121655,0.130543,0.140074,0.150297,0.161261,0.17302,0.185631,0.199157,0.213664,0.229223,0.245909,0.263806,0.283,0.303586,0.325665,0.349344,0.374741,0.401979,0.431192,0.462523,0.496126,0.532165,0.570818,0.612273,0.656734,0.704419,0.755561,0.810411,0.869239,0.932332,1.0); }
   100.000% { opacity: 0; animation-timing-function: linear; }
 }
 @keyframes xm-glow-hs {
-  0.000% { scale: 1; animation-timing-function: linear; }
+  0.000% { scale: 1; animation-timing-function: linear(0.0,0.003194,0.006518,0.009978,0.013579,0.017327,0.021228,0.025288,0.029514,0.033912,0.03849,0.043254,0.048213,0.053375,0.058747,0.064338,0.070158,0.076215,0.082519,0.08908,0.095909,0.103017,0.110415,0.118115,0.126129,0.134471,0.143152,0.152188,0.161593,0.171382,0.18157,0.192173,0.20321,0.214697,0.226653,0.239096,0.252048,0.265528,0.279558,0.294161,0.30936,0.325179,0.341643,0.35878,0.376616,0.395179,0.414501,0.434611,0.455541,0.477326,0.5,0.522674,0.544459,0.565389,0.585499,0.604821,0.623384,0.64122,0.658357,0.674821,0.69064,0.705839,0.720442,0.734472,0.747952,0.760904,0.773347,0.785303,0.79679,0.807827,0.81843,0.828618,0.838407,0.847812,0.856848,0.865529,0.873871,0.881885,0.889585,0.896983,0.904091,0.91092,0.917481,0.923785,0.929842,0.935662,0.941253,0.946625,0.951787,0.956746,0.96151,0.966088,0.970486,0.974712,0.978772,0.982673,0.986421,0.990022,0.993482,0.996806,1.0); }
   100.000% { scale: 0.75; animation-timing-function: linear; }
 }
 @keyframes xm-rot { from { rotate: 0deg; } to { rotate: 360deg; } }
@@ -428,17 +481,17 @@ body[plat] #xb #aurora { animation: xm-au-h 0.750s var(--hide) forwards, xm-au-h
 @keyframes xm-gb-s { from { scale: 1.08; } to { scale: .92; } }
 @keyframes xm-ga-o { from { opacity: .55; } to { opacity: .85; } }
 @keyframes xm-gb-o { from { opacity: .85; } to { opacity: .55; } }
-@keyframes xm-au-f { from { background-position-x: 0; } to { background-position-x: -30680px; } }
+@keyframes xm-au-f { from { background-position-x: 0; } to { background-position-x: 100%; } }
 @keyframes xm-au-o {
   0.000% { opacity: 0; animation-timing-function: linear; }
-  70.871% { opacity: 0; animation-timing-function: cubic-bezier(0.87,0,0.13,1); }
+  70.871% { opacity: 0; animation-timing-function: linear(0.0,0.003194,0.006518,0.009978,0.013579,0.017327,0.021228,0.025288,0.029514,0.033912,0.03849,0.043254,0.048213,0.053375,0.058747,0.064338,0.070158,0.076215,0.082519,0.08908,0.095909,0.103017,0.110415,0.118115,0.126129,0.134471,0.143152,0.152188,0.161593,0.171382,0.18157,0.192173,0.20321,0.214697,0.226653,0.239096,0.252048,0.265528,0.279558,0.294161,0.30936,0.325179,0.341643,0.35878,0.376616,0.395179,0.414501,0.434611,0.455541,0.477326,0.5,0.522674,0.544459,0.565389,0.585499,0.604821,0.623384,0.64122,0.658357,0.674821,0.69064,0.705839,0.720442,0.734472,0.747952,0.760904,0.773347,0.785303,0.79679,0.807827,0.81843,0.828618,0.838407,0.847812,0.856848,0.865529,0.873871,0.881885,0.889585,0.896983,0.904091,0.91092,0.917481,0.923785,0.929842,0.935662,0.941253,0.946625,0.951787,0.956746,0.96151,0.966088,0.970486,0.974712,0.978772,0.982673,0.986421,0.990022,0.993482,0.996806,1.0); }
   100.000% { opacity: 1; animation-timing-function: linear; }
 }
 @keyframes xm-au-h {
-  0.000% { opacity: 1; animation-timing-function: linear; }
+  0.000% { opacity: 1; animation-timing-function: linear(0.0,0.003194,0.006518,0.009978,0.013579,0.017327,0.021228,0.025288,0.029514,0.033912,0.03849,0.043254,0.048213,0.053375,0.058747,0.064338,0.070158,0.076215,0.082519,0.08908,0.095909,0.103017,0.110415,0.118115,0.126129,0.134471,0.143152,0.152188,0.161593,0.171382,0.18157,0.192173,0.20321,0.214697,0.226653,0.239096,0.252048,0.265528,0.279558,0.294161,0.30936,0.325179,0.341643,0.35878,0.376616,0.395179,0.414501,0.434611,0.455541,0.477326,0.5,0.522674,0.544459,0.565389,0.585499,0.604821,0.623384,0.64122,0.658357,0.674821,0.69064,0.705839,0.720442,0.734472,0.747952,0.760904,0.773347,0.785303,0.79679,0.807827,0.81843,0.828618,0.838407,0.847812,0.856848,0.865529,0.873871,0.881885,0.889585,0.896983,0.904091,0.91092,0.917481,0.923785,0.929842,0.935662,0.941253,0.946625,0.951787,0.956746,0.96151,0.966088,0.970486,0.974712,0.978772,0.982673,0.986421,0.990022,0.993482,0.996806,1.0); }
   100.000% { opacity: 0; animation-timing-function: linear; }
 }
 @keyframes xm-au-hs {
-  0.000% { scale: 1; animation-timing-function: linear; }
+  0.000% { scale: 1; animation-timing-function: linear(0.0,0.003194,0.006518,0.009978,0.013579,0.017327,0.021228,0.025288,0.029514,0.033912,0.03849,0.043254,0.048213,0.053375,0.058747,0.064338,0.070158,0.076215,0.082519,0.08908,0.095909,0.103017,0.110415,0.118115,0.126129,0.134471,0.143152,0.152188,0.161593,0.171382,0.18157,0.192173,0.20321,0.214697,0.226653,0.239096,0.252048,0.265528,0.279558,0.294161,0.30936,0.325179,0.341643,0.35878,0.376616,0.395179,0.414501,0.434611,0.455541,0.477326,0.5,0.522674,0.544459,0.565389,0.585499,0.604821,0.623384,0.64122,0.658357,0.674821,0.69064,0.705839,0.720442,0.734472,0.747952,0.760904,0.773347,0.785303,0.79679,0.807827,0.81843,0.828618,0.838407,0.847812,0.856848,0.865529,0.873871,0.881885,0.889585,0.896983,0.904091,0.91092,0.917481,0.923785,0.929842,0.935662,0.941253,0.946625,0.951787,0.956746,0.96151,0.966088,0.970486,0.974712,0.978772,0.982673,0.986421,0.990022,0.993482,0.996806,1.0); }
   100.000% { scale: 0.3; animation-timing-function: linear; }
 }

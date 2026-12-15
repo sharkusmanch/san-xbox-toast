@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Xbox achievement toast preview</title>
+<!--SAN-STYLES-->
+<link rel="stylesheet" href="xboxone/styles.css">
+<style>
+html, body { margin: 0; height: 100%; width: 100%; background: transparent; }
+html { background: linear-gradient(160deg, #39434d, #15191d 70%); }
+body { display: grid; place-content: center; transition: none; opacity: 1; }
+.wrapper#outerwrapper { position: relative; width: var(--notifywidth); height: var(--notifyheight); }
+form { position: fixed; inset: 0 0 auto; z-index: 10; padding: 14px 18px;
+       display: flex; gap: 12px; align-items: end; flex-wrap: wrap; justify-content: center;
+       font: 13px "Segoe UI", sans-serif; background: #11161c; color: #b8c4d1; border-bottom: 1px solid #38404a; }
+form label { display: grid; gap: 5px; }
+form :is(input[type=number],select,button) {
+    appearance: auto; width: auto; height: 32px; padding: 4px 9px; border-radius: 5px; font: 14px "Segoe UI", sans-serif;
+    background: #222b36; border: 1px solid #455262; color: white; outline-offset: 2px;
+}
+form input[type=number] { width: 74px; text-align: left; }
+form label:has(input[type=checkbox]) { display: flex; align-items: center; height: 32px; }
+form input[type=checkbox] { appearance: auto; width: 16px; min-width: 0; height: 16px; accent-color: #94d67d; }
+form button { cursor: pointer; background: #96df84; color: #122219; font-weight: 600; padding-inline: 18px; }
+form button:hover { background: #b6f8a6; }
+form audio { width: 260px; height: 32px; }
+</style>
+</head>
+<body>
+<form>
+<label>Toast <select name="type">
+<option value="main">Achievement</option><option value="semi">Semi</option><option value="rare">Rare</option>
+<option value="plat">Mythic</option><option value="set">Set</option></select></label>
+<label>Seconds <input type="number" name="duration" min="5" step="any" placeholder="Auto"></label>
+<label>Freeze at <input type="number" name="t" min="0" step="any" placeholder="Play"></label>
+<label>Layer <select name="layer"><option>all</option><option>shadow</option><option>pill</option><option>aurora</option>
+<option>glow</option><option>pulse</option><option>ripples</option><option>star</option><option>laurel</option><option>text</option></select></label>
+<label>Backdrop <select name="bg"><option>dark</option><option>light</option><option>black</option><option>white</option></select></label>
+<label>Palette <select name="palette"><option>build</option><option>steam</option><option>accent</option></select></label>
+<label><input type="checkbox" name="ss" value="1"> Screenshot</label>
+<button>Apply</button>
+<label>Sync to Xbox sound <audio controls preload="none"></audio></label>
+</form>
+<!--PRESET-->
+<script>
+const defaults = /*DEFAULTS*/;
+const palettes = /*PALETTES*/;
+const q = new URLSearchParams(location.search);
+const form = document.querySelector('form');
+for (const el of form.elements) {
+    if (el.type === 'checkbox') el.checked = q.has(el.name);
+    else if (q.has(el.name)) el.value = q.get(el.name);
+}
+if (q.has('clean')) form.remove();
+const type = form.elements.type.value || 'main', settings = defaults[type];
+const dt = Math.max(5, Number(q.get('duration')) || settings.displaytime);
+const palette = palettes[form.elements.palette.value] || palettes.build;
+const scale = Math.min(3, Math.max(.25, Number(q.get('scale')) || 1));
+const vars = {displaytime: dt + 's', scale, primarycolor: palette.primary, secondarycolor: palette.secondary,
+    tertiarycolor: palette.tertiary, fontcolor: '#fff', notifywidth: 860*scale+'px', notifyheight: 440*scale+'px'};
+for (const [k,v] of Object.entries(vars)) document.documentElement.style.setProperty('--'+k, v);
+document.body.setAttribute(type, '');
+if (type === 'set') document.body.setAttribute('plat','');
+const bg = {light:'#dadde2', black:'#000', white:'#fff'}[form.elements.bg.value];
+if (bg) document.documentElement.style.background = bg;
+const sample = {game: 'Lantern Hollow', title: type === 'set' ? 'The Forgotten Coast' : type === 'rare' ? 'Against All Odds' : 'First Steps',
+                desc: type === 'rare' ? 'Beat the final boss without taking damage.' : 'Finish the prologue.'};
+const ss = q.has('ss');
+document.body.toggleAttribute('ss', ss);
+for (const id of ['unlockmsg','title','desc']) {
+    const el = document.getElementById(id);
+    const value = settings['customtext'+id].replace(/\{(\w+)\}/g, (_, key) => sample[key]);
+    el.textContent = ss && id === 'unlockmsg' ? '' : q.get(id) ?? value;
+    el.setAttribute('gs', q.get('gs') || (type === 'rare' ? '90' : '15'));
+}
+const layers = {shadow:'#shadow', pill:'#pill', aurora:'#aurora', glow:'#glow', pulse:'#pulse1,#pulse2,#ripimg',
+                ripples:'#ripples', star:'.fb', laurel:'#laurel', text:'#textgrid'};
+const layer = layers[form.elements.layer.value];
+if (layer) {
+    for (const el of document.querySelectorAll('#main > div, #imagegrid > div')) {
+        if (!el.matches(layer) && !el.querySelector(layer)) el.style.setProperty('visibility','hidden','important');
+    }
+}
+// Seeking the existing animation timelines also preserves staggered start delays.
+window.seek = seconds => {
+    for (const anim of document.getAnimations()) {
+        anim.pause();
+        anim.currentTime = seconds * 1000;
+    }
+};
+const audio = form.querySelector('audio');
+if (ss) audio.parentElement.remove();
+else {
+    let replay, tick;
+    if (q.get('t')) window.seek(Number(q.get('t')));
+    else replay = setTimeout(() => location.reload(), (dt+1)*1000);
+    const stopReplay = () => clearTimeout(replay);
+    form.addEventListener('input', stopReplay, {once:true});
+    audio.src = new URL(settings.sound, /*AUDIOBASE*/);
+    audio.volume = .4;
+    // The local audio clock also drives scrubbing and pause, even after the toast vanishes.
+    function sync() {
+        stopReplay();
+        cancelAnimationFrame(tick);
+        window.seek(audio.currentTime);
+        if (!audio.paused) tick = requestAnimationFrame(sync);
+    }
+    for (const event of ['play', 'pause', 'seeking']) audio.addEventListener(event, sync);
+}
+</script>
+</body>
+</html>

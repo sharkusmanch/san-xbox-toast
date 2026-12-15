@@ -1,10 +1,20 @@
 /* Xbox (Game Bar "Enhanced") achievement toast for Steam Achievement Notifier.
-   Layout, sizes, timings and easing are taken from Game Bar's EnhancedToastPanel (normal),
+   Layout, sizes and motion are based on Game Bar's EnhancedToastPanel (normal),
    EnhancedGleamToastPanel (rare) and EnhancedAuroraToastPanel (Mythic) XAML.
    Units are Game Bar effective pixels; SAN's Scale zooms the whole toast.
    Colours: --primarycolor = accent Dark1 (pill), --secondarycolor = accent (icon disc, laurels),
    --tertiarycolor = accent Light1 (first ripple). */
-body { --hide: calc(var(--displaytime) - 1.75s); --rot: calc(var(--displaytime) * 0.5); }
+body { --expand-delay: 0s; --hide: calc(var(--displaytime) - 1.75s); --rot: calc(var(--displaytime) * 0.5); }
+/* SAN can play audio in this window. Leave the decay of the chime audible after
+   the last ripple. Short custom durations still need time for the entrance. */
+body[rare] { --expand-delay: .033s; --exit-budget: 2.5s; --roll-start: 4s; }
+body[plat] { --expand-delay: .067s; --exit-budget: 2.9s; --roll-start: 4.1s; }
+body:is([rare],[plat]) {
+    --hide: calc(var(--displaytime) - clamp(1.65s, var(--displaytime) - 4s, var(--exit-budget)));
+    --rot: min(var(--roll-start), var(--displaytime) * .5);
+    --text-exit: calc(var(--hide) + .35s);
+    --text-fade: .13s;
+}
 .wrapper#outerwrapper { filter: none !important; animation: none !important; overflow: visible; }
 #xb { position: absolute; left: 0; top: 0; width: 860px; height: 440px; zoom: var(--scale); pointer-events: none;
       font-family: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "customfont", sans-serif; color: var(--fontcolor, #fff); }
@@ -14,8 +24,8 @@ body { --hide: calc(var(--displaytime) - 1.75s); --rot: calc(var(--displaytime) 
 #xb #main { position: absolute; left: 50%; translate: -50% 0; width: max-content; min-width: 100px; max-width: 530px; height: 100px; bottom: 6px; }
 body[rare] #xb #main { bottom: 18px; }
 body[plat] #xb #main { bottom: 100px; }
-#xb #aurora { display: none; position: absolute; left: calc(50% - 130px); top: -10px; width: 260px; height: 120px; transform-origin: 50% 50%; }
-#xb #aurora .fbau { position: absolute; inset: 0; background: url("img/aurora.png") 0 0 no-repeat; transform: translateY(-30px) scale(2.4, 2.8); opacity: 0; }
+#xb #aurora { display: none; position: absolute; left: 50%; translate: -50% 0; top: -10px; width: min(624px, calc(150% + 150px)); height: 120px; transform-origin: 50% 50%; }
+#xb #aurora .fbau { position: absolute; inset: 0; background: url("img/aurora.png") 0 0 no-repeat; transform: scaleY(2.8); opacity: 0; }
 #xb #shadow { position: absolute; left: -55px; right: -55px; top: -5px; height: 110px; scale: 0 1; opacity: 0;
               background: url("img/EnhancedShadowEdge.png") left top / 56px 110px no-repeat, url("img/EnhancedShadowCenter.png") 56px top / calc(100% - 112px) 110px no-repeat; }
 #xb #shadow::after { content: ""; position: absolute; right: 0; top: 0; width: 56px; height: 110px; background: url("img/EnhancedShadowEdge.png") 0 0 / 56px 110px no-repeat; transform: scaleX(-1); }
@@ -48,8 +58,26 @@ body[plat] #xb .fx { display: block; }
 #xb #glow { width: 270px; height: 270px; opacity: 0; }
 #xb #glowa, #xb #glowb { position: absolute; inset: 0; background: 0 0 / 100% no-repeat; }
 #xb #glowa { background-image: url("img/MythicGlowA.png"); } #xb #glowb { background-image: url("img/MythicGlowB.png"); }
-#xb #laurel { display: none; position: absolute; left: -6px; top: -10px; width: 112px; height: 112px; transform-origin: 50% 60%; }
+#xb #laurel { display: none; position: absolute; left: -6px; top: 0; width: 112px; height: 112px; }
+body:is([rare],[plat]) #xb #laurel { display: block; }
 #xb #laurel svg { position: absolute; inset: 0; overflow: visible; }
 #xb #laurel .t2, body[plat] #xb #laurel .t1 { display: none; } body[plat] #xb #laurel .t2 { display: block; }
-#xb #laurel .leaf { fill: var(--secondarycolor); transform-origin: 47.6px -11.2px; } #xb #laurel .stem { fill: none; stroke: var(--secondarycolor); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1 1; }
+#xb #laurel .leaf { fill: var(--secondarycolor); transform-origin: 47.6px -11.2px; }
+#xb #laurel .stem { fill: none; stroke: var(--secondarycolor); stroke-width: 2; stroke-dasharray: 1 1; }
 #xb #laurel .ov .leaf { fill: url(#xbLaurelGrad); } #xb #laurel .ov .stem { stroke: #ffffff33; }
+
+/* Multiply the accent into the star's base while keeping its white highlights.
+   The inline SVG filter preserves alpha without a file:// mask. */
+body[plat] #xb .fb::before, body[plat] #xb .fb::after {
+    content: ""; position: absolute; inset: 0; background-position: inherit; background-repeat: no-repeat;
+}
+body[plat] #xb .fb::before { background-image: var(--base); filter: url(#xbStarTint); }
+body[plat] #xb .fb::after { background-image: var(--highlights); }
+
+/* SAN's built-in freeze selectors are scoped to its stock achcont wrapper. */
+body[paused] #xb * { animation-play-state: paused !important; }
+body[ss] #xb * { animation: none !important; }
+body[ss] #xb :is(#pill, #shadow, #iconbg, #textgrid, #ambient, #glow, .fbau) { opacity: 1; scale: 1; }
+body[ss] #xb #imagegrid { left: -65px; }
+body[ss] #xb #title { margin-top: 0; }
+body[ss] #xb #laurel .stem { stroke-dashoffset: 0; }
