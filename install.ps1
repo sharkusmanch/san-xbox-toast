@@ -46,7 +46,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $Here = $PSScriptRoot
-$Version = '1.2.0'
+$Version = '1.2.1'
 function Info($m) { Write-Host "  $m" }
 Write-Host "san-xbox-toast $Version"
 . "$Here\lib\Deployment.ps1"

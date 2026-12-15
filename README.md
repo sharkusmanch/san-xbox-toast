@@ -53,14 +53,15 @@ The installer uses localized Xbox resources where available. The English default
 | 100% | Mythic Achievement unlocked! | 13 s | Game title, then “Completed all original achievements” |
 | Set | Achievement set complete | 13 s | Set title, then game title |
 
-The Rare and Mythic timings use a 30 fps Xbox recording with two Rare unlocks and one Mythic. Matching the audio to the Xbox sounds gives these approximate targets in seconds from the start of playback. The recording shows a controller prompt and may differ from Windows Game Bar. The theme keeps the description visible in place of that prompt.
+The timing estimates come from two Xbox recordings covering one regular, two Rare and one Mythic unlock. The table shows seconds from the start of the matching Xbox sound at the default SAN display time. Both recordings show a controller prompt and may differ from Windows Game Bar. The theme keeps the description visible in place of that prompt.
 
 | Toast | Pill starts opening | Text rolls over | Exit starts | Pill gone | Last ripple gone |
 |---|---:|---:|---:|---:|---:|
+| Main, Semi | 1.48 | 4.35 | 8.53 | 9.18 | 10.17 |
 | Rare | 1.47 | 4.27 | 8.50 | 9.15 | 10.13 |
 | Mythic | 1.50 | 4.37 | 10.10 | 10.75 | 11.73 |
 
-The Mythic chime peaks around 11.8 seconds. Set uses the same timing. Main and Semi retain the reference installation's 11 seconds. Changing SAN's display time moves the exit. The timing estimates assume normal playback speed and can vary with audio startup latency.
+Main and Semi share the regular trophy animation. Set uses Mythic timing, with the last chime peaking around 11.8 seconds. A longer display time keeps the description visible longer. Short windows move the text change earlier to leave room for the exit. Audio startup latency and leading silence in custom sound files can affect synchronization.
 
 SAN decides when an achievement or completion is earned. Its 100% condition can differ from [Xbox's original-achievement requirement](https://news.xbox.com/en-us/2026/09/29/xbox-insiders-october-2026-console-features-4/). SAN supplies the displayed score from rarity. The Gamerscore glyph is visual.
 
@@ -99,7 +100,7 @@ The reference system used SAN 2.0.1, Xbox app 2701.1001.42.0 and Game Bar 7.326.
 
 - **Measured** geometry includes the 100 px pill, 530 px content limit, 460 px text limit and 26 px text. The generator uses storyboard keyframes, Bézier control points and sampled exponential curves. The aurora runs at 8 fps.
 - **Adapted** effects include an SVG tint on the Mythic base under separate white highlights, a centred width-limited aurora and a 100 ms shadow ramp during opening to suppress the compressed shadow edge.
-- **Estimated from the recording** are the Rare and Mythic expansion offsets, text rotation, exit timing and the placement and stagger of the leaves. The leaves grow after expansion and retract from the tips first. Main and Semi rotate messages halfway through the toast. Font rendering, colour management and runtime placement can vary.
+- **Estimated from the recordings** are the expansion offsets, text rotation, exit timing and the placement and stagger of the leaves. The leaves grow after expansion and retract from the tips first. The regular toast keeps Game Bar's icon offset and shadow styling. Font rendering, colour management and runtime placement can vary.
 
 ## Development
 

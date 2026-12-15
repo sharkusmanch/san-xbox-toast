@@ -4,17 +4,18 @@
    Units are Game Bar effective pixels; SAN's Scale zooms the whole toast.
    Colours: --primarycolor = accent Dark1 (pill), --secondarycolor = accent (icon disc, laurels),
    --tertiarycolor = accent Light1 (first ripple). */
-body { --expand-delay: 0s; --hide: calc(var(--displaytime) - 1.75s); --rot: calc(var(--displaytime) * 0.5); }
-/* SAN can play audio in this window. Leave the decay of the chime audible after
-   the last ripple. Short custom durations still need time for the entrance. */
-body[rare] { --expand-delay: .033s; --exit-budget: 2.5s; --roll-start: 4s; }
-body[plat] { --expand-delay: .067s; --exit-budget: 2.9s; --roll-start: 4.1s; }
-body:is([rare],[plat]) {
+/* Main and Semi share the trophy animation. The regular recording clears
+   the title at 4.35s (267ms into the roll) and begins closing at 8.53s.
+   Reserve time for the final ripple and audio decay even on short windows. */
+body {
+    --expand-delay: .05s;
+    --roll-start: 4.083s;
+    --exit-budget: 2.467s;
     --hide: calc(var(--displaytime) - clamp(1.65s, var(--displaytime) - 4s, var(--exit-budget)));
     --rot: min(var(--roll-start), var(--displaytime) * .5);
-    --text-exit: calc(var(--hide) + .35s);
-    --text-fade: .13s;
 }
+body[rare] { --expand-delay: .033s; --exit-budget: 2.5s; --roll-start: 4s; }
+body[plat] { --expand-delay: .067s; --exit-budget: 2.9s; --roll-start: 4.1s; }
 .wrapper#outerwrapper { filter: none !important; animation: none !important; overflow: visible; }
 #xb { position: absolute; left: 0; top: 0; width: 860px; height: 440px; zoom: var(--scale); pointer-events: none;
       font-family: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "customfont", sans-serif; color: var(--fontcolor, #fff); }
@@ -91,7 +92,7 @@ body[ss] #xb #laurel .stem { stroke-dashoffset: 0; }
 #xb #pill { animation: xb-collapse 0.650s var(--hide) step-end forwards, xb-pill-s 2.433s var(--expand-delay) both, xb-pill-h 0.667s var(--hide) forwards; }
 #xb #shadow { animation: xb-shadow-edge 0.100s calc(1.433s + var(--expand-delay)) linear backwards, xb-collapse 0.667s var(--hide) step-end forwards, xb-pill-s 2.433s var(--expand-delay) both, xb-shadow-o 0.167s 0s both, xb-pill-h 0.667s var(--hide) forwards, xb-shadow-ho 0.667s var(--hide) forwards; }
 #xb #imagegrid { animation: xb-img-x 2.433s var(--expand-delay) both, xb-img-hx 0.667s var(--hide) forwards; }
-#xb #textgrid { animation: xb-text-o 2.333s var(--expand-delay) both, xb-text-x 2.333s var(--expand-delay) both, xb-text-ho var(--text-fade, .001s) linear var(--text-exit, var(--hide)) forwards; }
+#xb #textgrid { animation: xb-text-o 2.333s var(--expand-delay) both, xb-text-x 2.333s var(--expand-delay) both, xb-text-ho 0.130s calc(var(--hide) + .35s) linear forwards; }
 #xb #front { animation: xb-front 0.267s var(--rot) forwards; }
 #xb #back { animation: xb-back 0.833s var(--rot) both; }
 body:not([rare]):not([plat]) #xb .fb { width: 68px; height: 68px; }

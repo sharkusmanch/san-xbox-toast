@@ -79,8 +79,8 @@ use('#xb #imagegrid', ('xb-img-x', Ti, EXPAND, 'both'), ('xb-img-hx', Tih, HIDE,
 Tt1 = anim('xb-text-o', 'opacity', [(1.733, 0, None), (2.333, 1, None)])
 Tt2 = anim('xb-text-x', 'translate', [(1.333, '900px 0', None), (2.333, '0 0', E7O)])
 kf.append('@keyframes xb-text-ho { from { opacity: 1; } to { opacity: 0; } }')
-css.append(f'#xb #textgrid {{ animation: xb-text-o {Tt1:.3f}s {EXPAND} both, xb-text-x {Tt2:.3f}s {EXPAND} both, '
-           'xb-text-ho var(--text-fade, .001s) linear var(--text-exit, var(--hide)) forwards; }')
+use('#xb #textgrid', ('xb-text-o', Tt1, EXPAND, 'both'), ('xb-text-x', Tt2, EXPAND, 'both'),
+    ('xb-text-ho', .130, f'calc({HIDE} + .35s)', 'linear forwards'))
 # RotateMessages
 Tf = anim('xb-front', 'translate', [(0, '0 0', None), (0.267, '0 -100px', E7I)])
 Tbk = anim('xb-back', 'translate', [(0, '0 100px', None), (0.233, '0 100px', None), (0.833, '0 0', E7O)])
